@@ -10,18 +10,72 @@ const EFFECT_NAMES = [
   // новые эффекты (номера с ACTIVE_PALETTES * 2 в прошивке; страница вшита в прошивку, поэтому списки всегда совпадают)
   'Звёзды', 'Бегущие огни', 'Огонь', 'Дыхание', 'Волны по высоте', 'Волны от центра',
   'Огонь v2',
+  // Cycle 03 (Pixel Lab): 29-31, effects.ino EXT_EFFECTS2
+  'Дыхание Pixel Lab', 'Комета вниз', 'Комета вверх',
+  'Метеор-заливка',
 ];
 
 // что значат масштаб и скорость у новых эффектов (у первых 22 - масштаб узора и скорость течения)
 const EFFECT_HINTS = {
-  22: 'Масштаб — сколько искр одновременно, скорость — как быстро они гаснут.',
+  22: 'Плотность — сколько искр одновременно, скорость — как быстро они гаснут.',
   23: 'Масштаб — сколько бегущих огней на карте, скорость — как быстро бегут (ниже 128 — в обратную сторону).',
   24: 'Масштаб — размер языков пламени (они вытянуты вверх), скорость — как быстро они поднимаются (ниже 128 — пламя течёт вниз). Низ гирлянды — там, где Y на карте больше.',
   25: 'Масштаб — разница фаз по карте (0 — все дышат одновременно), скорость — частота дыхания.',
   26: 'Масштаб — сколько волн по высоте, скорость — как быстро они идут (ниже 128 — в обратную сторону).',
   27: 'Масштаб — сколько колец от центра карты, скорость — как быстро они расходятся (ниже 128 — к центру).',
   28: 'Огонь с настройками формы и цвета. Масштаб и скорость — как у «Огня». Колпак — насколько пламя гаснет к краям и вверху, искры — вылетающие угольки над пламенем (цвета самого горячего уровня), трепет — мелкая быстрая дрожь. Ниже — цвета шести уровней жара. Эти настройки хранятся на гирлянде отдельно и в сцены не входят.',
+  29: 'Дыхание с прямой скоростью (0 — медленнее всего, 255 — быстрее всего, без остановки на середине шкалы). Направления нет.',
+  30: 'Метеоры сверху вниз перекрашивают гирлянду. Хвост — длина свечения, скорость — быстрота полёта (меньше 128 — в обратную сторону).',
+  31: 'Метеоры снизу вверх перекрашивают гирлянду. Хвост — длина свечения, скорость — быстрота полёта.',
+  32: 'Два метеора друг за другом по кругу, каждый закрашивает гирлянду новым цветом. Хвост — длина свечения, скорость меньше 128 — в обратную сторону.',
 };
+
+// ---- реестр эффектов (Cycle 03, зеркало firmware/effects.ino EFFECT_REGISTRY): категория + маска
+// параметров по стабильному id. Источника правды для вебUI на устройстве нет (API не отдаёт реестр) -
+// список поддерживается руками и должен меняться вместе с EFFECT_REGISTRY в прошивке.
+const EFF_CAT = { GRADIENT: 0, NOISE: 1, SPARKLE: 2, CHASE: 3, FIRE: 4, WAVE: 5, BREATH: 6, COMET: 7 };
+const CATEGORY_NAMES = {
+  [EFF_CAT.GRADIENT]: 'Градиент', [EFF_CAT.NOISE]: 'Шум', [EFF_CAT.SPARKLE]: 'Мерцание',
+  [EFF_CAT.CHASE]: 'Бегущие огни', [EFF_CAT.FIRE]: 'Огонь', [EFF_CAT.WAVE]: 'Волны',
+  [EFF_CAT.BREATH]: 'Дыхание', [EFF_CAT.COMET]: 'Комета',
+};
+const PARAM = { BRIGHTNESS: 0x01, SPEED: 0x02, DIRECTION: 0x04, COLOR2: 0x08, TAIL: 0x10, DENSITY: 0x20, SCALE: 0x40, PALETTE: 0x80 };
+const P_GRAD = PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.DIRECTION | PARAM.SCALE | PARAM.PALETTE;
+const EFFECT_META = [
+  ...Array(11).fill({ cat: EFF_CAT.GRADIENT, mask: P_GRAD }),
+  ...Array(11).fill({ cat: EFF_CAT.NOISE, mask: P_GRAD }),
+  { cat: EFF_CAT.SPARKLE, mask: PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.DENSITY | PARAM.PALETTE },              // 22 FX_TWINKLE
+  { cat: EFF_CAT.CHASE, mask: P_GRAD },                                                                        // 23 FX_CHASE
+  { cat: EFF_CAT.FIRE, mask: PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.DIRECTION | PARAM.SCALE },                 // 24 FX_FIRE
+  { cat: EFF_CAT.BREATH, mask: PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.SCALE | PARAM.PALETTE },                 // 25 FX_BREATH
+  { cat: EFF_CAT.WAVE, mask: P_GRAD },                                                                         // 26 FX_WAVE_Y
+  { cat: EFF_CAT.WAVE, mask: P_GRAD },                                                                         // 27 FX_WAVE_R
+  { cat: EFF_CAT.FIRE, mask: PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.DIRECTION | PARAM.SCALE },                 // 28 FIRE2_EFF
+  { cat: EFF_CAT.BREATH, mask: PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.PALETTE },                               // 29 FX2_PULSE
+  { cat: EFF_CAT.COMET, mask: PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.DIRECTION | PARAM.TAIL | PARAM.PALETTE }, // 30 FX2_COMET_DOWN
+  { cat: EFF_CAT.COMET, mask: PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.DIRECTION | PARAM.TAIL | PARAM.PALETTE }, // 31 FX2_COMET_UP
+  { cat: EFF_CAT.COMET, mask: PARAM.BRIGHTNESS | PARAM.SPEED | PARAM.DIRECTION | PARAM.TAIL | PARAM.PALETTE }, // 32 METEOR_EFF
+];
+
+const effMeta = (n) => EFFECT_META[n] || EFFECT_META[0];
+// подпись общего ползунка scale/tail/density у эффекта; null - у этого эффекта такого параметра нет (ползунок скрывается)
+function effScaleLabel(n) {
+  const mask = effMeta(n).mask;
+  if (mask & PARAM.TAIL) return 'Хвост';
+  if (mask & PARAM.DENSITY) return 'Плотность';
+  if (mask & PARAM.SCALE) return 'Масштаб';
+  return null;
+}
+const effHasDirection = (n) => !!(effMeta(n).mask & PARAM.DIRECTION);
+const effHasPalette = (n) => !!(effMeta(n).mask & PARAM.PALETTE);
+
+// короткое описание для каталога: палитра у градиента/шума, иначе первая часть подсказки эффекта
+function effectShortDesc(n) {
+  if (n <= 10) return 'Градиент, палитра «' + EFFECT_NAMES[n].replace(/_grad$/, '') + '»';
+  if (n <= 21) return 'Шум, палитра «' + EFFECT_NAMES[n].replace(/_noise$/, '') + '»';
+  const hint = EFFECT_HINTS[n] || '';
+  return hint.split('.')[0] + (hint.includes('.') ? '.' : '') || CATEGORY_NAMES[effMeta(n).cat];
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,6 +87,10 @@ const FIELD_NAMES = {
   tz: 'часовой пояс', lat: 'широта', lon: 'долгота', days: 'дни недели', onT: 'тип включения', offT: 'тип выключения',
   onV: 'время или смещение включения', offV: 'время или смещение выключения', unix: 'время',
   token: 'токен (8–32 символа: латиница, цифры, . _ ~ -)', udpLock: 'блокировка управления по UDP',
+  i: 'номер зоны', start: 'первый светодиод', end: 'последний светодиод', en: 'включена', eff: 'эффект зоны',
+  mode: 'режим показа', rev: 'направление', useColor: 'свой цвет',
+  k: 'номер слота плейлиста', dur: 'длительность, с (0–255)', ref: 'целевая зона', from: 'исходная зона', to: 'зона назначения', preset: 'пресет',
+  target: 'цель проверки', a: 'номер светодиода', color: 'цвет проверки', step: 'шаг, мс', pct: 'яркость проверки', seg: 'участок', segA: 'участки для чередования', led: 'номер светодиода', action: 'действие проверки', ans: 'ответ',
 };
 // не относящиеся к параметрам коды ошибок прошивки
 const ERROR_TEXT = {
@@ -43,7 +101,7 @@ const ERROR_TEXT = {
   empty: 'Это место пусто',
   slot: 'Недопустимое место для сцены',
   name: 'Недопустимое название',
-  i: 'Недопустимый номер светодиода',
+  i: 'Недопустимый номер: такого светодиода, зоны или участка уже нет',
   off: 'Недопустимый запрос подсветки',
   'not found': 'Устройство не знает такого запроса (устаревшая прошивка?)',
   'ota-closed': 'Окно обновления закрыто. Нажми кнопку на гирлянде три раза подряд',
@@ -51,6 +109,7 @@ const ERROR_TEXT = {
   locked: 'Слишком много неверных попыток с этого устройства. Подожди минуту',
   window: 'Окно закрыто: нажми кнопку на гирлянде три раза подряд',
   update: 'Гирлянда отклонила файл: это не подходящая прошивка или она не помещается',
+  range: 'Диапазон пересекается с другим, выходит за предел светодиодов или свободных мест нет',
 };
 function describeError(code, status) {
   if (ERROR_TEXT[code]) return ERROR_TEXT[code];
@@ -189,6 +248,23 @@ function render(force) {
   $('cur').textContent = st.cur + '. ' + EFFECT_NAMES[st.cur];
   $('foot').textContent = 'Прошивка ' + st.fw + ' · свободно ' + Math.round(st.heap / 1024) + ' КБ';
   markCurrentEffect();
+  renderDiag();
+}
+
+// ---------- диагностика (компактная, на вкладке «Управление») ----------
+// Показывает то, что реально отдаёт API (/api/state): прошивка, свободная RAM, число светодиодов,
+// текущий эффект, порядок цветов, режим зон. FPS/время кадра/пропущенные кадры/uptime/причина
+// перезагрузки/платформа/протокол сейчас по API не передаются - см. docs/AGENT5_WEBUI_REPORT.md.
+const DIAG_ORDER_NAMES = ['RGB', 'RBG', 'GRB', 'GBR', 'BRG', 'BGR'];
+
+function renderDiag() {
+  if (!st || !$('diagAuto').checked) return;   // выключенное автообновление оставляет последние показанные значения
+  $('diagFw').textContent = st.fw;
+  $('diagHeap').textContent = Math.round(st.heap / 1024) + ' КБ';
+  $('diagLed').textContent = st.ledAm;
+  $('diagEff').textContent = st.cur + '. ' + (EFFECT_NAMES[st.cur] || '?');
+  $('diagOrder').textContent = DIAG_ORDER_NAMES[st.order] || st.order;
+  $('diagZones').textContent = st.zonesMode === 1 ? 'Зоны' : 'Общий эффект';
 }
 
 async function refresh(force) {
@@ -199,6 +275,7 @@ async function refresh(force) {
     render(force);
     spiralInfo();   // число светодиодов могло измениться (S в подсказке схемы)
     hexInfo();
+    if ($('tab-strip').classList.contains('active')) stripRender();
   } catch (e) {
     setConn(false);
   }
@@ -219,6 +296,7 @@ async function setParams(params) {
 // ---------- вкладка «Управление» ----------
 function initControl() {
   $('power').addEventListener('click', () => setParams({ power: st && st.power ? 0 : 1 }));
+  $('diagAuto').addEventListener('change', renderDiag);
   $('next').addEventListener('click', async () => {
     try { st = await api.post('/api/next'); render(); } catch (e) { toast(e.message); }
   });
@@ -241,13 +319,42 @@ function initControl() {
     trackBusy(el);
     el.addEventListener('change', () => {
       if (el.value === '') { refresh(true); return; }
-      setParams({ [key]: el.value });
+      if (key === 'ledAm') setLedAmount(el.value);
+      else setParams({ [key]: el.value });
     });
   }
 }
 
 // ---------- вкладка «Эффекты» ----------
 let selEff = -1;
+const EFF_RECENT_KEY = 'gt-eff-recent';
+const EFF_RECENT_MAX = 8;
+const effFavCache = {};   // n -> fav (из последних ответов /api/effect; дополняется предзагрузкой для фильтра «Избранное»)
+let effFavLoaded = false;
+let effFavLoading = false;
+let effListFilter = 'all';   // 'all' | 'fav' | 'recent'
+
+function effRecentGet() {
+  try { return JSON.parse(localStorage.getItem(EFF_RECENT_KEY) || '[]'); } catch (e) { return []; }
+}
+function effRecentPush(n) {
+  const list = effRecentGet().filter((v) => v !== n);
+  list.unshift(n);
+  try { localStorage.setItem(EFF_RECENT_KEY, JSON.stringify(list.slice(0, EFF_RECENT_MAX))); } catch (e) { /* без хранилища просто не запоминаем */ }
+}
+
+// предзагрузка «избранного» для фильтра каталога: запросы по очереди, веб-сервер гирлянды обслуживает по одному
+async function loadEffectFavorites() {
+  if (effFavLoaded || effFavLoading) return;
+  effFavLoading = true;
+  renderEffectList();
+  try {
+    for (let n = 0; n < EFFECT_NAMES.length; n++) effFavCache[n] = !!(await api.get('/api/effect', { n })).fav;
+    effFavLoaded = true;
+  } catch (e) { /* не критично: фильтр «Избранное» дополнится при следующем открытии вкладки */ }
+  effFavLoading = false;
+  renderEffectList();
+}
 
 function markCurrentEffect() {
   if (!st) return;
@@ -256,14 +363,55 @@ function markCurrentEffect() {
   }
 }
 
+// каталог эффектов: поиск, категория, быстрые фильтры «Все/Избранное/Недавние»
+function renderEffectList() {
+  const q = $('effSearch').value.trim().toLowerCase();
+  const cat = $('effCat').value;
+  const recent = effRecentGet();
+  const list = $('effList');
+  list.textContent = '';
+  let shown = 0;
+  EFFECT_NAMES.forEach((name, n) => {
+    if (cat !== '' && effMeta(n).cat !== Number(cat)) return;
+    if (q && !(String(n).includes(q) || name.toLowerCase().includes(q))) return;
+    if (effListFilter === 'fav' && !effFavCache[n]) return;
+    if (effListFilter === 'recent' && !recent.includes(n)) return;
+    shown++;
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.id = 'eff-' + n;
+    b.dataset.n = n;
+    b.append(n + '. ' + name);
+    const desc = document.createElement('span');
+    desc.className = 'eff-desc';
+    desc.textContent = effectShortDesc(n);
+    b.appendChild(desc);
+    b.classList.toggle('sel', n === selEff);
+    if (st) b.classList.toggle('cur', n === st.cur);
+    b.addEventListener('click', () => selectEffect(n));
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+  $('effListEmpty').hidden = shown > 0 || (effListFilter === 'fav' && effFavLoading);
+  $('effListInfo').textContent = effListFilter === 'fav' && effFavLoading ? 'Загружаю избранное…' : 'Показано: ' + shown + ' из ' + EFFECT_NAMES.length + '.';
+}
+
 function fillEffect(e) {
+  const favChanged = effFavCache[e.n] !== !!e.fav;
+  effFavCache[e.n] = !!e.fav;
+  if (favChanged && effListFilter === 'fav') renderEffectList();
   $('effName').textContent = e.n + '. ' + EFFECT_NAMES[e.n];
   $('effHint').textContent = EFFECT_HINTS[e.n] || '';
   $('effFav').checked = !!e.fav;
+  const scaleLabel = effScaleLabel(e.n);
+  $('effScaleRow').hidden = !scaleLabel;
+  if (scaleLabel) $('effScale-label').textContent = scaleLabel;
   $('effScale').value = e.scale;
   $('effScale-val').textContent = e.scale;
   $('effSpeed').value = e.speed;
   $('effSpeed-val').textContent = e.speed;
+  $('meteorBox').hidden = e.interval === undefined;
+  if (e.interval !== undefined) meteorFill(e);
   const fire2 = e.shape !== undefined;   // у «Огня v2» есть ещё четыре настройки формы
   $('fire2Box').hidden = !fire2;
   if (fire2) {
@@ -275,6 +423,31 @@ function fillEffect(e) {
     fire2Cols = hexToCols(e.cols);
     fire2Draw();
   }
+}
+
+const METEOR_COLORS = 6;
+let meteorColors = [];
+
+// интервал и цвета эффектов 30 и 31; colors - строка rrggbb подряд, пустая - радуга
+function meteorFill(e) {
+  if (!busy.has('effInterval')) {
+    $('effInterval').value = e.interval;
+    $('effInterval-val').textContent = e.interval;
+  }
+  meteorColors = e.colors.match(/.{6}/g) || [];
+  $('meteorColorsInfo').textContent = meteorColors.length ? 'Метеоры чередуют эти цвета.' : 'Сейчас радуга. Добавь свои цвета, чтобы метеоры чередовали их.';
+  $('meteorAdd').disabled = meteorColors.length >= METEOR_COLORS;
+  $('meteorColors').replaceChildren(...meteorColors.map((hex, k) => {
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = '#' + hex;
+    input.setAttribute('aria-label', 'Цвет ' + (k + 1));
+    input.addEventListener('change', () => {
+      meteorColors[k] = input.value.slice(1);
+      editEffect({ colors: meteorColors.join('') });
+    });
+    return input;
+  }));
 }
 
 // цвета шести уровней жара «Огня v2»: строка rrggbb по уровням <-> массив [r, g, b]
@@ -308,55 +481,60 @@ const FIRE2_SLIDERS = [['effShape', 'shape'], ['effSparks', 'sparks'], ['effFlic
 
 async function selectEffect(n) {
   selEff = n;
+  effRecentPush(n);
   for (const b of document.querySelectorAll('#effList button')) b.classList.toggle('sel', Number(b.dataset.n) === n);
   $('effEditor').hidden = false;
   try {
     // show=1: прошивка делает этот эффект текущим
-    fillEffect(await api.post('/api/effect', { n, show: 1 }));
+    const e = await api.post('/api/effect', { n, show: 1 });
+    if (e.n === selEff) fillEffect(e);
   } catch (e) {
     toast(e.message);
   }
 }
 
-async function editEffect(params) {
-  if (selEff < 0) return;
+async function editEffect(params, n = selEff) {
+  if (n < 0 || n !== selEff) return;
   try {
-    const e = await api.post('/api/effect', Object.assign({ n: selEff, show: 1 }, params));
-    if (!['effScale', 'effSpeed', 'effShape', 'effSparks', 'effFlicker', 'effR', 'effG', 'effB'].some((id) => busy.has(id))) fillEffect(e);
+    const e = await api.post('/api/effect', Object.assign({ n, show: 1 }, params));
+    if (e.n === selEff && !['effScale', 'effSpeed', 'effInterval', 'effShape', 'effSparks', 'effFlicker', 'effR', 'effG', 'effB'].some((id) => busy.has(id))) fillEffect(e);
   } catch (e) {
     toast(e.message);
   }
 }
 
 function initEffects() {
-  const list = $('effList');
-  EFFECT_NAMES.forEach((name, n) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.id = 'eff-' + n;
-    b.dataset.n = n;
-    b.textContent = n + '. ' + name;
-    b.addEventListener('click', () => selectEffect(n));
-    li.appendChild(b);
-    list.appendChild(li);
-  });
+  renderEffectList();
+  $('effSearch').addEventListener('input', renderEffectList);
+  $('effCat').addEventListener('change', renderEffectList);
+  for (const chip of document.querySelectorAll('#effFilters .chip')) {
+    chip.addEventListener('click', () => {
+      effListFilter = chip.dataset.filter;
+      for (const c of document.querySelectorAll('#effFilters .chip')) c.classList.toggle('active', c === chip);
+      if (effListFilter === 'fav') loadEffectFavorites();
+      renderEffectList();
+    });
+  }
+  document.addEventListener('gt-tab', (e) => { if (e.detail === 'effects') loadEffectFavorites(); });
   $('effFav').addEventListener('change', () => editEffect({ fav: $('effFav').checked ? 1 : 0 }));
-  for (const [id, key] of [['effScale', 'scale'], ['effSpeed', 'speed']]) {
+  $('meteorAdd').addEventListener('click', () => editEffect({ colors: meteorColors.concat(['ff0000', '00ff00', '0000ff', 'ffff00', 'ff00ff', '00ffff'][meteorColors.length]).join('') }));
+  $('meteorReset').addEventListener('click', () => editEffect({ colors: '' }));
+  for (const [id, key] of [['effScale', 'scale'], ['effSpeed', 'speed'], ['effInterval', 'interval']]) {
     const el = $(id);
     trackBusy(el);
-    const send = debounced((v) => editEffect({ [key]: v }), 70);
+    const send = debounced((v, n) => editEffect({ [key]: v }, n), 70);
     el.addEventListener('input', () => {
       $(id + '-val').textContent = el.value;
-      send(el.value);
+      send(el.value, selEff);
     });
   }
   for (const [id, key] of FIRE2_SLIDERS) {
     const el = $(id);
     trackBusy(el);
-    const send = debounced((v) => editEffect({ [key]: v }), 70);
+    const send = debounced((v, n) => editEffect({ [key]: v }, n), 70);
     el.addEventListener('input', () => {
       $(id + '-val').textContent = el.value;
-      send(el.value);
+      send(el.value, selEff);
     });
   }
   $('fire2Reset').addEventListener('click', async () => {
@@ -455,6 +633,7 @@ async function sceneSave(slot, name) {
 async function sceneLoad(s) {
   try {
     st = await api.post('/api/scenes/load', { slot: s.i });
+    effFavLoaded = false;   // сцена вернула и «избранное» эффектов
     render(true);
     if (s.map) {
       // сцена вернула и схему светодиодов: карта на странице больше не та (правки, не записанные на гирлянду, отбрасываются)
@@ -496,6 +675,1088 @@ function initScenes() {
     sceneSave(slot, name).then(() => { input.value = ''; });
   });
   document.addEventListener('gt-tab', (e) => { if (e.detail === 'scenes') loadScenes(); });
+}
+
+// ---------- вкладка «Зоны» ----------
+let zonesData = { mode: 0, max: 0, count: 0, zones: [] };
+let zoneEditIdx = -1;   // -1 - редактор закрыт или новая зона
+let zoneHlOn = false;
+
+const ZONE_HUE = (i) => 'hsl(' + Math.round((i * 67) % 360) + ',65%,50%)';
+
+function zoneFields(z) {
+  return {
+    name: $('zName').value.trim(),
+    start: Number($('zStart').value) - 1,
+    end: Number($('zEnd').value) - 1,
+    en: $('zEn').checked ? 1 : 0,
+    eff: $('zEff').value,
+    bright: $('zBright').value,
+    speed: $('zSpeed').value,
+    scale: $('zScale').value,
+    rev: $('zRev').checked ? 1 : 0,
+    useColor: $('zUseColor').checked ? 1 : 0,
+    r: $('zR').value,
+    g: $('zG').value,
+    b: $('zB').value,
+  };
+}
+
+function renderZoneMap() {
+  const box = $('zMap');
+  box.textContent = '';
+  const total = st ? st.ledAm : 0;
+  if (!total) { $('zMapInfo').textContent = 'Число светодиодов ещё не получено с гирлянды.'; return; }
+  let pos = 0;
+  zonesData.zones.forEach((z, i) => {
+    if (z.start > pos) {
+      const gap = document.createElement('div');
+      gap.className = 'gap';
+      gap.style.flex = (z.start - pos) + ' 0 0';
+      box.appendChild(gap);
+    }
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.style.flex = (z.end - z.start + 1) + ' 0 0';
+    seg.style.background = z.en ? ZONE_HUE(i) : 'var(--muted)';
+    seg.title = z.name + ' (' + (z.start + 1) + '–' + (z.end + 1) + ')';
+    box.appendChild(seg);
+    pos = z.end + 1;
+  });
+  if (pos < total) {
+    const gap = document.createElement('div');
+    gap.className = 'gap';
+    gap.style.flex = (total - pos) + ' 0 0';
+    box.appendChild(gap);
+  }
+  $('zMapInfo').textContent = 'Всего светодиодов: ' + total + ', в зонах: ' + zonesData.zones.reduce((a, z) => a + (z.end - z.start + 1), 0) + '.';
+}
+
+function renderZoneList() {
+  const list = $('zoneList');
+  list.textContent = '';
+  zonesData.zones.forEach((z, i) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'name' + (z.en ? '' : ' off');
+    name.innerHTML = '';
+    name.append(z.name + (z.en ? '' : ' (выключена)') + ' ');
+    const range = document.createElement('span');
+    range.className = 'range';
+    range.textContent = (z.start + 1) + '–' + (z.end + 1);
+    name.appendChild(range);
+    const edit = document.createElement('button');
+    edit.className = 'edit';
+    edit.textContent = 'Изменить';
+    edit.addEventListener('click', () => openZoneEditor(i));
+    const del = document.createElement('button');
+    del.textContent = 'Удалить';
+    del.addEventListener('click', () => deleteZone(i));
+    li.append(name, edit, del);
+    list.appendChild(li);
+  });
+  $('zoneEmpty').hidden = zonesData.zones.length > 0;
+  renderZoneMap();
+}
+
+async function loadZones() {
+  try {
+    zonesData = await api.get('/api/zones');
+    setVal('zMode', zonesData.mode === 1, true);
+    renderZoneList();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function updateZoneScaleLabel() {
+  const n = Number($('zEff').value);
+  const label = effScaleLabel(n);
+  $('zScaleRow').hidden = !label;
+  if (label) $('zScale-label').textContent = label;
+  const palette = effHasPalette(n);
+  $('zUseColorRow').hidden = !palette;
+  $('zColorBox').hidden = !palette || !$('zUseColor').checked;
+}
+
+function openZoneEditor(idx) {
+  zoneEditIdx = idx;
+  const z = idx >= 0 ? zonesData.zones[idx] : { name: '', start: 0, end: 0, en: 1, eff: 0, bright: 255, speed: 150, scale: 50, rev: 0, useColor: 0, r: 255, g: 255, b: 255 };
+  $('zoneEditorTitle').textContent = idx >= 0 ? 'Зона: ' + z.name : 'Новая зона';
+  $('zName').value = z.name;
+  $('zStart').value = z.start + 1;
+  $('zEnd').value = z.end + 1;
+  $('zEn').checked = !!z.en;
+  $('zEff').value = z.eff;
+  $('zBright').value = z.bright; $('zBright-val').textContent = z.bright;
+  $('zSpeed').value = z.speed; $('zSpeed-val').textContent = z.speed;
+  $('zScale').value = z.scale; $('zScale-val').textContent = z.scale;
+  $('zRev').checked = !!z.rev;
+  $('zUseColor').checked = !!z.useColor;
+  updateZoneScaleLabel();
+  $('zR').value = z.r; $('zR-val').textContent = z.r;
+  $('zG').value = z.g; $('zG-val').textContent = z.g;
+  $('zB').value = z.b; $('zB-val').textContent = z.b;
+  $('zHint').textContent = '';
+  $('zDelete').hidden = idx < 0;
+  $('zoneEditor').hidden = false;
+  $('zoneEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (idx >= 0) {
+    plOvOpen.clear();
+    plData = null;
+    $('plCard').hidden = true;
+    plLoadPresets();
+    plFillZoneSelect($('plCopyTo'), idx, 'Выбери зону');
+    plLoad(idx);
+  } else {
+    $('plCard').hidden = true;
+    plData = null;
+  }
+}
+
+function closeZoneEditor() {
+  if (zoneHlOn) { api.post('/api/zones/highlight', { off: 1 }).catch(() => {}); zoneHlOn = false; }
+  zoneEditIdx = -1;
+  $('zoneEditor').hidden = true;
+  $('plCard').hidden = true;
+  plData = null;
+}
+
+async function saveZone() {
+  const f = zoneFields();
+  if (zoneEditIdx < 0 && !f.name) { $('zHint').textContent = 'Введите название зоны'; return; }
+  const params = Object.assign({}, f);
+  if (zoneEditIdx >= 0) params.i = zoneEditIdx;
+  try {
+    zonesData = await api.post('/api/zones', params);
+    renderZoneList();
+    closeZoneEditor();
+    toast('Зона сохранена', true);
+  } catch (e) {
+    $('zHint').textContent = e.message;
+  }
+}
+
+// ---------- плейлист зоны (Cycle 03): режим, список эффектов, перевизначення, пресеты, копирование ----------
+let plData = null;        // последний ответ GET /api/zones/playlist для zoneEditIdx
+let plPresets = null;     // кэш GET /api/zones/playlist/presets (один раз за сессию)
+const plOvOpen = new Set();   // какие слоты сейчас раскрыты (панель перевизначень), переживает перерисовку
+
+const OV = { BRIGHT: 0x01, SPEED: 0x02, SCALE: 0x04, COLOR: 0x08, DIRECTION: 0x10 };
+
+function fillEffectSelect(sel) {
+  sel.textContent = '';
+  EFFECT_NAMES.forEach((name, n) => {
+    const opt = document.createElement('option');
+    opt.value = n;
+    opt.textContent = n + '. ' + name;
+    sel.appendChild(opt);
+  });
+}
+
+function plFillZoneSelect(sel, excludeIdx, placeholder) {
+  sel.textContent = '';
+  if (placeholder) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = placeholder;
+    sel.appendChild(opt);
+  }
+  zonesData.zones.forEach((z, i) => {
+    if (i === excludeIdx) return;
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = i + '. ' + z.name;
+    sel.appendChild(opt);
+  });
+}
+
+const PL_MODE_HINT = {
+  0: 'Эффект зоны берётся из первого эффекта списка ниже (если он есть) или из поля «Эффект» этой зоны.',
+  1: 'Зона полностью повторяет активный эффект и параметры целевой зоны, без своего списка.',
+  2: 'Эффекты списка идут по кругу друг за другом, каждый — указанное время.',
+  3: 'Каждый раз выбирается случайный эффект списка (не тот же, что был перед этим).',
+  4: 'Переключается вместе с целевой зоной по её шагам; список эффектов ниже — свой.',
+  5: 'Зона выключена (чёрная), пока не выбран другой режим.',
+};
+
+function plRenderActive() {
+  $('plActive').textContent = plData.active + '. ' + (EFFECT_NAMES[plData.active] || '?');
+}
+
+// в режиме «Один эффект» прошивка при любом сохранении зоны переписывает первый слот эффектом зоны,
+// поэтому поле «Эффект» должно совпадать со слотом
+function plSyncZoneEffect() {
+  if (plData.mode !== 0 || !plData.count) return;
+  $('zEff').value = plData.slots[0].eff;
+  updateZoneScaleLabel();
+}
+
+async function plLoad(zi) {
+  try {
+    const data = await api.get('/api/zones/playlist', { i: zi });
+    if (zi !== zoneEditIdx) return;
+    plData = data;
+    $('plCard').hidden = false;
+    plRenderHead();
+    plRenderSlots();
+    plSyncZoneEffect();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+// «Сейчас играет» меняется по таймеру на гирлянде: опрашиваем, пока открыт редактор зоны
+async function plPollActive() {
+  const zi = zoneEditIdx;
+  if (zi < 0 || !plData || (plData.mode !== 2 && plData.mode !== 3 && plData.mode !== 4) || !$('tab-zones').classList.contains('active')) return;
+  try {
+    const data = await api.get('/api/zones/playlist', { i: zi });
+    if (zi !== zoneEditIdx || !plData) return;
+    plData.active = data.active;
+    plRenderActive();
+  } catch (e) { /* связь пропала: покажет значок */ }
+}
+
+// перечитать плейлист после правки и обновить список зон (там тоже показан активный эффект зоны)
+async function plReload() {
+  if (zoneEditIdx < 0) return;
+  await plLoad(zoneEditIdx);
+  loadZones();
+}
+
+function plRenderHead() {
+  $('plMode').value = plData.mode;
+  $('plRefRow').hidden = !(plData.mode === 1 || plData.mode === 4);
+  plFillZoneSelect($('plRef'), zoneEditIdx, 'Выбери зону');
+  $('plRef').value = plData.ref !== zoneEditIdx && plData.ref < zonesData.zones.length ? plData.ref : '';
+  $('plModeHint').textContent = (PL_MODE_HINT[plData.mode] || '') + (zonesData.mode === 1 ? '' : ' Сейчас включён общий режим: плейлист заработает после включения «Независимых зон».');
+  plRenderActive();
+  $('plNext').disabled = !(plData.mode === 2 || plData.mode === 3) || plData.count === 0;
+}
+
+async function plSendSlot(k, fields) {
+  try {
+    await api.post('/api/zones/playlist/slot', Object.assign({ i: zoneEditIdx, k }, fields));
+    await plReload();
+  } catch (e) {
+    toast(e.message);
+    plRenderSlots();
+  }
+}
+
+// ползунок: список слотов не перерисовывается, иначе пропал бы ползунок под пальцем
+function plSliderSender(k, field) {
+  const zi = zoneEditIdx;
+  return debounced(async (v) => {
+    try {
+      const data = await api.post('/api/zones/playlist/slot', { i: zi, k, [field]: v });
+      if (zi !== zoneEditIdx) return;
+      plData = data;
+      plRenderActive();
+    } catch (e) {
+      toast(e.message);
+    }
+  }, 150);
+}
+
+function plToggleOvBit(k, bit, on) {
+  const cur = plData.slots[k].ovF;
+  const next = on ? (cur | bit) : (cur & ~bit);
+  plSendSlot(k, { ovF: next });
+}
+
+// строка «чекбокс переопределения + ползунок» для яркости/скорости/масштаба слота
+function plOvSliderRow(ovBox, k, bit, label, value) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const cbId = 'plOv' + k + '_' + bit;
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.id = cbId;
+  cb.checked = !!(plData.slots[k].ovF & bit);
+  const lab = document.createElement('label');
+  lab.htmlFor = cbId;
+  lab.textContent = label;
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '255';
+  slider.value = value;
+  slider.disabled = !cb.checked;
+  const val = document.createElement('span');
+  val.className = 'val';
+  val.textContent = value;
+  const field = bit === OV.BRIGHT ? 'ovBright' : bit === OV.SPEED ? 'ovSpeed' : 'ovScale';
+  const send = plSliderSender(k, field);
+  slider.addEventListener('input', () => { val.textContent = slider.value; send(slider.value); });
+  cb.addEventListener('change', () => { slider.disabled = !cb.checked; plToggleOvBit(k, bit, cb.checked); });
+  row.append(cb, lab, slider, val);
+  ovBox.appendChild(row);
+}
+
+function plFillSlotOv(ovBox, k) {
+  ovBox.textContent = '';
+  const s = plData.slots[k];
+  const scaleLabel = effScaleLabel(s.eff);
+  plOvSliderRow(ovBox, k, OV.BRIGHT, 'Переопределить яркость', s.ovBright);
+  plOvSliderRow(ovBox, k, OV.SPEED, 'Переопределить скорость', s.ovSpeed);
+  if (scaleLabel) plOvSliderRow(ovBox, k, OV.SCALE, 'Переопределить: ' + scaleLabel.toLowerCase(), s.ovScale);
+  if (effHasPalette(s.eff)) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const cbId = 'plOvColor' + k;
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = cbId;
+    cb.checked = !!(s.ovF & OV.COLOR);
+    const lab = document.createElement('label');
+    lab.htmlFor = cbId;
+    lab.textContent = 'Переопределить цвет (вместо палитры)';
+    cb.addEventListener('change', () => plToggleOvBit(k, OV.COLOR, cb.checked));
+    row.append(lab, cb);
+    ovBox.appendChild(row);
+    for (const [ch, label, val0] of [['ovR', 'Красный', s.ovR], ['ovG', 'Зелёный', s.ovG], ['ovB', 'Синий', s.ovB]]) {
+      const crow = document.createElement('div');
+      crow.className = 'row';
+      const clab = document.createElement('label');
+      clab.textContent = label;
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '255';
+      slider.value = val0;
+      slider.disabled = !cb.checked;
+      slider.setAttribute('aria-label', label);
+      const cval = document.createElement('span');
+      cval.className = 'val';
+      cval.textContent = val0;
+      const send = plSliderSender(k, ch);
+      slider.addEventListener('input', () => { cval.textContent = slider.value; send(slider.value); });
+      crow.append(clab, slider, cval);
+      ovBox.appendChild(crow);
+    }
+  }
+  if (effHasDirection(s.eff)) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const cbId = 'plOvDir' + k;
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = cbId;
+    cb.checked = !!(s.ovF & OV.DIRECTION);
+    const lab = document.createElement('label');
+    lab.htmlFor = cbId;
+    lab.textContent = 'Переопределить направление';
+    const sel = document.createElement('select');
+    for (const [v, t] of [[1, 'Вперёд'], [0, 'Назад']]) {
+      const opt = document.createElement('option');
+      opt.value = v;
+      opt.textContent = t;
+      sel.appendChild(opt);
+    }
+    sel.value = s.ovDir ? 1 : 0;
+    sel.disabled = !cb.checked;
+    cb.addEventListener('change', () => { sel.disabled = !cb.checked; plToggleOvBit(k, OV.DIRECTION, cb.checked); });
+    sel.addEventListener('change', () => plSendSlot(k, { ovDir: sel.value }));
+    row.append(lab, sel);
+    ovBox.appendChild(row);
+  }
+}
+
+async function plDeleteSlot(k) {
+  if (!confirm('Удалить эффект №' + (k + 1) + ' из плейлиста этой зоны?')) return;
+  try {
+    await api.post('/api/zones/playlist/slot/delete', { i: zoneEditIdx, k });
+    const open = [...plOvOpen].filter((n) => n !== k).map((n) => (n > k ? n - 1 : n));
+    plOvOpen.clear();
+    open.forEach((n) => plOvOpen.add(n));
+    await plReload();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function plRenderSlots() {
+  const list = $('plSlotList');
+  list.textContent = '';
+  plData.slots.forEach((s, k) => {
+    const li = document.createElement('li');
+    const head = document.createElement('div');
+    head.className = 'pl-slot-head';
+    const idxSpan = document.createElement('span');
+    idxSpan.textContent = '#' + (k + 1);
+    const effSel = document.createElement('select');
+    fillEffectSelect(effSel);
+    effSel.value = s.eff;
+    const durInp = document.createElement('input');
+    durInp.type = 'number';
+    durInp.min = '0';
+    durInp.max = '255';
+    durInp.inputMode = 'numeric';
+    durInp.value = s.dur;
+    durInp.setAttribute('aria-label', 'Длительность, с');
+    const ovBtn = document.createElement('button');
+    ovBtn.type = 'button';
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.textContent = 'Удалить';
+    head.append(idxSpan, effSel, durInp, ovBtn, delBtn);
+
+    const ovBox = document.createElement('div');
+    ovBox.className = 'pl-slot-ov';
+    const open = plOvOpen.has(k);
+    ovBox.hidden = !open;
+    ovBtn.textContent = open ? 'Параметры ▴' : 'Параметры ▾';
+    plFillSlotOv(ovBox, k);
+
+    effSel.addEventListener('change', () => plSendSlot(k, { eff: effSel.value }));
+    durInp.addEventListener('change', () => plSendSlot(k, { dur: durInp.value }));
+    ovBtn.addEventListener('click', () => {
+      const willOpen = ovBox.hidden;
+      ovBox.hidden = !willOpen;
+      ovBtn.textContent = willOpen ? 'Параметры ▴' : 'Параметры ▾';
+      if (willOpen) plOvOpen.add(k); else plOvOpen.delete(k);
+    });
+    delBtn.addEventListener('click', () => plDeleteSlot(k));
+
+    li.append(head, ovBox);
+    list.appendChild(li);
+  });
+  $('plAddRow').hidden = plData.count >= 4;
+}
+
+async function plLoadPresets() {
+  if (plPresets) return;
+  try {
+    const r = await api.get('/api/zones/playlist/presets');
+    if (!Array.isArray(r.presets)) throw new Error('повреждённый ответ');
+    plPresets = r.presets;
+    $('plPresetBtn').disabled = false;
+    $('plPresetError').textContent = '';
+    $('plPreset').textContent = '';
+    for (const p of plPresets) {
+      const opt = document.createElement('option');
+      opt.value = p.i;
+      opt.textContent = p.name;
+      $('plPreset').appendChild(opt);
+    }
+  } catch (e) {   // попробуем снова при следующем открытии редактора зоны
+    $('plPresetBtn').disabled = true;
+    $('plPresetError').textContent = 'Список пресетов не получен от гирлянды.';
+  }
+}
+
+function initPlaylist() {
+  fillEffectSelect($('plAddEff'));
+  setInterval(plPollActive, 2000);
+  $('plMode').addEventListener('change', async () => {
+    const mode = Number($('plMode').value);
+    $('plRefRow').hidden = !(mode === 1 || mode === 4);
+    const params = { i: zoneEditIdx, mode };
+    if (mode === 1 || mode === 4) {
+      const other = zonesData.zones.findIndex((z, i) => i !== zoneEditIdx);
+      if (other < 0) { toast('Нужна вторая зона: эту повторять не за кем'); plRenderHead(); return; }
+      params.ref = $('plRef').value === '' ? other : Number($('plRef').value);
+    }
+    try {
+      await api.post('/api/zones/playlist/mode', params);
+      await plReload();
+    } catch (e) {
+      toast(e.message);
+      plRenderHead();
+    }
+  });
+  $('plRef').addEventListener('change', async () => {
+    if ($('plRef').value === '') return;
+    try {
+      await api.post('/api/zones/playlist/mode', { i: zoneEditIdx, mode: plData.mode, ref: Number($('plRef').value) });
+      await plReload();
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  $('plNext').addEventListener('click', async () => {
+    try {
+      await api.post('/api/zones/playlist/next', { i: zoneEditIdx });
+      await plReload();
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  $('plAddBtn').addEventListener('click', async () => {
+    if (!plData || plData.count >= 4) return;
+    try {
+      await api.post('/api/zones/playlist/slot', { i: zoneEditIdx, k: plData.count, eff: $('plAddEff').value, dur: $('plAddDur').value });
+      await plReload();
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  $('plPresetBtn').addEventListener('click', async () => {
+    if (!plPresets || !plPresets.length) return;
+    if (!confirm('Заменить список эффектов этой зоны пресетом? Текущий список будет потерян.')) return;
+    try {
+      await api.post('/api/zones/playlist/preset', { i: zoneEditIdx, preset: $('plPreset').value });
+      plOvOpen.clear();
+      await plReload();
+      toast('Пресет применён', true);
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  $('plCopyBtn').addEventListener('click', async () => {
+    const to = $('plCopyTo').value;
+    if (to === '') { toast('Выбери зону назначения'); return; }
+    if (!confirm('Скопировать плейлист этой зоны в выбранную? Плейлист цели будет заменён.')) return;
+    try {
+      await api.post('/api/zones/playlist/copy', { from: zoneEditIdx, to });
+      toast('Плейлист скопирован', true);
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+}
+
+async function deleteZone(idx) {
+  const z = zonesData.zones[idx];
+  if (!confirm('Удалить зону «' + z.name + '»?')) return;
+  try {
+    zonesData = await api.post('/api/zones/delete', { i: idx });
+    if (zoneEditIdx === idx) closeZoneEditor();
+    renderZoneList();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function initZones() {
+  EFFECT_NAMES.forEach((name, n) => {
+    const opt = document.createElement('option');
+    opt.value = n;
+    opt.textContent = n + '. ' + name;
+    $('zEff').appendChild(opt);
+  });
+  $('zEff').addEventListener('change', updateZoneScaleLabel);
+  $('zMode').addEventListener('change', async () => {
+    try {
+      zonesData = await api.post('/api/zones/mode', { mode: $('zMode').checked ? 1 : 0 });
+      renderZoneList();
+    } catch (e) {
+      toast(e.message);
+      setVal('zMode', zonesData.mode === 1, true);
+    }
+  });
+  $('zAdd').addEventListener('click', () => openZoneEditor(-1));
+  $('zPreset').addEventListener('click', async () => {
+    try {
+      zonesData = await api.post('/api/zones/preset', { name: 'tree450' });
+      renderZoneList();
+      toast('Пресет «Ёлка 450» применён', true);
+    } catch (e) {
+      toast(e.code === 'ledAm' ? 'На вкладке «Управление» должно быть ровно 450 светодиодов' : e.message);
+    }
+  });
+  $('zSave').addEventListener('click', saveZone);
+  $('zCancel').addEventListener('click', closeZoneEditor);
+  $('zDelete').addEventListener('click', () => { if (zoneEditIdx >= 0) deleteZone(zoneEditIdx); });
+  $('zHighlight').addEventListener('click', async () => {
+    try {
+      if (zoneHlOn) {
+        await api.post('/api/zones/highlight', { off: 1 });
+        zoneHlOn = false;
+        $('zHighlight').textContent = 'Подсветить границы';
+      } else {
+        const f = zoneFields();
+        // подсветить можно только уже сохранённую зону (нужен индекс на гирлянде)
+        if (zoneEditIdx < 0) { toast('Сначала сохраните зону'); return; }
+        await api.post('/api/zones/highlight', { i: zoneEditIdx });
+        zoneHlOn = true;
+        $('zHighlight').textContent = 'Выключить подсветку';
+      }
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+  $('zUseColor').addEventListener('change', updateZoneScaleLabel);
+  for (const id of ['zBright', 'zSpeed', 'zScale', 'zR', 'zG', 'zB']) {
+    const el = $(id);
+    trackBusy(el);
+    el.addEventListener('input', () => { $(id + '-val').textContent = el.value; });
+  }
+  document.addEventListener('gt-tab', (e) => { if (e.detail === 'zones') loadZones(); });
+}
+
+// ---------- вкладка «Участки»: физические участки ленты, проверка цветов, порядок RGB ----------
+const ORDER_NAMES = ['RGB', 'RBG', 'GRB', 'GBR', 'BRG', 'BGR'];
+const TEST_COLORS = [['КРАСНЫЙ', '#ff0000'], ['ЗЕЛЁНЫЙ', '#00ff00'], ['СИНИЙ', '#0000ff'], ['БЕЛЫЙ', '#ffffff'], ['НЕ СВЕТИТСЯ', '#000000']];
+const WIZ_FAIL = {
+  3: 'Участок не светится: проверь питание, провод данных и номера светодиодов.',
+  4: 'Видно несколько цветов: на участке ленты с разным порядком. Раздели его на два участка и проверь каждый.',
+  5: 'Светодиоды участка показывают разные цвета: раздели его на участки по границе смены цвета.',
+  6: 'Результат не подходит под красный, зелёный или синий: порядок определить нельзя.',
+  dup: 'Один и тот же цвет назван дважды: ответы противоречат друг другу.',
+};
+
+let segData = { count: 0, max: 12, segments: [] };
+let segEditIdx = -1;
+let ledTest = { mode: 0, targetType: 0, a: 0, b: 0, color: 3, brightPct: 10, stepMs: 1000, paused: 0 };
+let wizard = { step: 0, channel: 0, start: 0, end: 0, proposedOrder: 0 };
+let wizAnswers = [];
+let ledTestTimer = 0;
+
+// участки, пересекающие [start, end] (с нуля, включительно), кроме skip
+const segOverlaps = (segments, start, end, skip) => segments.filter((s) => s.i !== skip && start <= s.end && s.start <= end);
+
+// диапазоны из [0, total), не покрытые участками; участки отсортированы по start
+function segGaps(segments, total) {
+  const gaps = [];
+  let pos = 0;
+  for (const s of segments) {
+    if (s.start >= total) break;
+    if (s.start > pos) gaps.push([pos, s.start - 1]);
+    pos = Math.max(pos, s.end + 1);
+  }
+  if (pos < total) gaps.push([pos, total - 1]);
+  return gaps;
+}
+
+const rangeText = (start, end) => (start === end ? String(start + 1) : (start + 1) + '–' + (end + 1));
+const globalOrderName = () => ORDER_NAMES[st ? st.order : 2] || '?';
+
+// порядок RGB, настроенный для диапазона
+function orderText(start, end) {
+  const parts = segOverlaps(segData.segments, start, end, -1).map((s) => ORDER_NAMES[s.order] + ' («' + s.name + '»)');
+  const outside = segGaps(segData.segments, end + 1).some(([, b]) => b >= start);
+  if (outside) parts.push(globalOrderName() + (parts.length ? ' (вне участков)' : ' (общий)'));
+  return parts.join(', ');
+}
+
+async function setLedAmount(value) {
+  const n = Number(value);
+  try {
+    if (Number.isInteger(n) && n >= 1 && st && n <= st.ledMax && n < st.ledAm) {
+      const beyond = (await api.get('/api/segments/check', { ledAm: n })).beyond;
+      if (beyond && !window.confirm('За новым пределом (' + n + ') окажутся участки: ' + beyond + '. Они не удаляются и не обрезаются, проверь их на вкладке «Участки». Изменить число светодиодов?')) {
+        busy.clear();
+        document.activeElement.blur();
+        render(true);
+        stripRender();
+        return;
+      }
+    }
+  } catch (e) { /* старая прошивка без участков: меняем без предупреждения */ }
+  await setParams({ ledAm: value });
+  stripRender();
+}
+
+function segRenderMap() {
+  const box = $('segMap');
+  box.textContent = '';
+  const total = st ? st.ledAm : 0;
+  if (!total) return;
+  const add = (cls, len, color) => {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.style.flex = len + ' 0 0';
+    if (color) d.style.background = color;
+    box.appendChild(d);
+  };
+  let pos = 0;
+  segData.segments.forEach((s, i) => {
+    if (s.start >= total) return;
+    if (s.start > pos) add('gap', s.start - pos);
+    add('seg', Math.min(s.end, total - 1) - s.start + 1, ZONE_HUE(i));
+    pos = s.end + 1;
+  });
+  if (pos < total) add('gap', total - pos);
+}
+
+function segRenderWarnings() {
+  const warn = $('segWarn');
+  const total = st ? st.ledAm : 0;
+  const lines = [];
+  if (total && !segData.segments.length) lines.push('Участков нет: вся лента использует общий порядок ' + globalOrderName() + '.');
+  else if (total) {
+    const gaps = segGaps(segData.segments, total);
+    if (gaps.length) lines.push('Не входят в участки светодиоды ' + gaps.map(([a, b]) => rangeText(a, b)).join(', ') + ': для них действует общий порядок ' + globalOrderName() + '.');
+  }
+  for (const s of segData.segments) {
+    if (total && s.end >= total) lines.push('Участок «' + s.name + '» (' + rangeText(s.start, s.end) + ') выходит за ' + total + ' светодиодов.');
+  }
+  warn.textContent = lines.join(' ');
+}
+
+function segRenderList() {
+  const list = $('segList');
+  list.textContent = '';
+  for (const s of segData.segments) {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = s.name + ' ';
+    const range = document.createElement('span');
+    range.className = 'range';
+    range.textContent = 'светодиоды ' + rangeText(s.start, s.end) + ', порядок ' + ORDER_NAMES[s.order];
+    name.appendChild(range);
+    const edit = document.createElement('button');
+    edit.className = 'edit';
+    edit.textContent = 'Изменить';
+    edit.addEventListener('click', () => segOpenEditor(s.i));
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = 'Удалить';
+    del.addEventListener('click', () => segRemove(s));
+    li.append(name, edit, del);
+    list.appendChild(li);
+  }
+  $('segAdd').disabled = segData.count >= segData.max;
+}
+
+function fillOptions(sel, options) {
+  const old = sel.value;
+  sel.textContent = '';
+  for (const [value, text] of options) {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = text;
+    sel.appendChild(opt);
+  }
+  if (options.some(([value]) => String(value) === old)) sel.value = old;
+}
+
+function segFillSelects() {
+  const segs = segData.segments.map((s) => [s.i, s.name + ' (' + rangeText(s.start, s.end) + ')']);
+  fillOptions($('ltTarget'), [['all', 'Вся лента'], ...segs.map(([i, t]) => ['seg' + i, t]), ['led', 'Один светодиод']]);
+  for (const id of ['bndSeg', 'bndSegB', 'wizSeg']) fillOptions($(id), segs);
+  if (segs.length > 1 && $('bndSeg').value === $('bndSegB').value) $('bndSegB').value = segs[$('bndSeg').value === String(segs[0][0]) ? 1 : 0][0];
+  $('ltLedRow').hidden = $('ltTarget').value !== 'led';
+}
+
+function stripRender() {
+  if (st) {
+    setVal('cfgLedAm', st.ledAm);
+    $('cfgLedAm').max = st.ledMax;
+  }
+  segRenderMap();
+  segRenderWarnings();
+  ledTestRenderStatus();
+}
+
+function segApply(data) {
+  segData = data;
+  segRenderList();
+  segFillSelects();
+  stripRender();
+}
+
+async function segLoad() {
+  try {
+    segApply(await api.get('/api/segments'));
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function segOpenEditor(idx) {
+  segEditIdx = idx;
+  const s = idx >= 0 ? segData.segments[idx] : null;
+  const free = segGaps(segData.segments, st ? st.ledAm : 0)[0];
+  $('segEditorTitle').textContent = s ? 'Участок: ' + s.name : 'Новый участок';
+  $('segName').value = s ? s.name : '';
+  $('segStart').value = s ? s.start + 1 : free ? free[0] + 1 : '';
+  $('segEnd').value = s ? s.end + 1 : free ? free[1] + 1 : '';
+  $('segOrder').value = s ? s.order : st ? st.order : 2;
+  $('segHint').textContent = '';
+  $('segEditor').hidden = false;
+  $('segEditor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function segCloseEditor() {
+  segEditIdx = -1;
+  $('segEditor').hidden = true;
+}
+
+// проверка до отправки: прошивка на пересечение отвечает только кодом «range»
+function segValidate(name, start, end) {
+  if (!name) return 'Введи название участка';
+  const max = st ? st.ledMax : 1000;
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < 0 || start >= max || end >= max) return 'Номера светодиодов: целые числа от 1 до ' + max;
+  if (start > end) return 'Первый светодиод должен быть не больше последнего';
+  const cross = segOverlaps(segData.segments, start, end, segEditIdx)[0];
+  if (cross) return 'Пересекается с участком «' + cross.name + '» (' + rangeText(cross.start, cross.end) + ')';
+  if (segEditIdx < 0 && segData.count >= segData.max) return 'Свободных мест нет: не больше ' + segData.max + ' участков';
+  return '';
+}
+
+async function segSaveEditor() {
+  const name = $('segName').value.trim();
+  const start = Number($('segStart').value) - 1;
+  const end = Number($('segEnd').value) - 1;
+  const bad = segValidate(name, start, end);
+  if (bad) { $('segHint').textContent = bad; return; }
+  const params = { name, start, end, order: $('segOrder').value };
+  if (segEditIdx >= 0) params.i = segEditIdx;
+  try {
+    segApply(await api.post('/api/segments', params));
+    segCloseEditor();
+    toast('Участок сохранён', true);
+  } catch (e) {
+    $('segHint').textContent = e.message;
+  }
+}
+
+async function segRemove(s) {
+  if (!window.confirm('Удалить участок «' + s.name + '»? Его светодиоды перейдут на общий порядок ' + globalOrderName() + '.')) return;
+  try {
+    segApply(await api.post('/api/segments/delete', { i: s.i }));
+    segCloseEditor();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+// диапазон, который сейчас проверяется, [start, end] с нуля
+function ledTestRange(t) {
+  const total = st ? st.ledAm : 0;
+  if (t.targetType === 1) {
+    const s = segData.segments[t.a];
+    return s ? [s.start, Math.min(s.end, total - 1)] : null;
+  }
+  if (t.targetType === 2) return [t.a, t.a];
+  if (t.targetType === 3) return [t.a, t.b - 1];
+  return total ? [0, total - 1] : null;
+}
+
+function ledTestRenderStatus() {
+  const t = ledTest;
+  const running = t.mode !== 0;
+  const wiz = wizard.step !== 0;
+  let name = 'ТЕСТ НЕ ИДЁТ';
+  let swatch = '';
+  let detail = '';
+  if (wizard.step === 1) {
+    name = 'КАНАЛ ' + (wizard.channel + 1) + ' ИЗ 3';
+    detail = 'Идёт определение порядка: цвет называешь ты. Светодиоды ' + rangeText(wizard.start, wizard.end) + '.';
+  } else if (running) {
+    const color = t.mode === 3 ? TEST_COLORS[3] : TEST_COLORS[t.color];
+    name = color[0];
+    swatch = color[1];
+    if (t.mode === 3) {
+      const a = segData.segments[t.a];
+      const b = segData.segments[t.b];
+      detail = 'По очереди белым: «' + (a ? a.name + '» (' + rangeText(a.start, a.end) + ')' : '?»') + ' и «' + (b ? b.name + '» (' + rangeText(b.start, b.end) + ')' : '?»') + ', шаг ' + t.stepMs / 1000 + ' с.';
+    } else {
+      const r = ledTestRange(t);
+      detail = (t.color === 4 ? 'Ожидается: ничего не горит. ' : 'Сейчас должен светиться ' + name + ' цвет. ') +
+        (r ? (r[0] === r[1] ? 'Светодиод ' : 'Светодиоды ') + rangeText(r[0], r[1]) + '. Порядок: ' + orderText(r[0], r[1]) + '.' : 'Участка больше нет.') +
+        ' Цвет ' + (t.color + 1) + ' из ' + TEST_COLORS.length + (t.mode === 2 ? ', автоматически каждые ' + t.stepMs / 1000 + ' с' : ', вручную') + (t.paused ? ', пауза' : '') + '.';
+    }
+  }
+  $('ltColorName').textContent = name;
+  $('ltSwatch').style.background = swatch;
+  $('ltSwatch').hidden = !swatch;
+  $('ltInfo').textContent = detail;
+  $('ltPower').hidden = !(st && !st.power);
+  $('ltPrev').disabled = $('ltNext').disabled = !running || wiz || t.mode === 3;
+  $('ltPause').disabled = !(t.mode >= 2 && !t.paused) || wiz;
+  $('ltResume').disabled = !(running && t.paused) || wiz;
+  $('ltStop').disabled = !running || wiz;
+  for (const el of document.querySelectorAll('#ltColors button, #ltAuto, #ltTarget, #ltLed, #bndCard button, #bndCard input, #bndCard select')) el.disabled = wiz;
+  const few = segData.segments.length < 2;
+  if (!segData.segments.length) for (const id of ['bndFirst', 'bndLast', 'bndWhole']) $(id).disabled = true;
+  if (few) $('bndAlt').disabled = true;
+  setVal('ltBright', t.brightPct);
+  $('ltBright-val').textContent = $('ltBright').value + '%';
+  $('bndLedNow').textContent = running && t.targetType === 2 && t.mode !== 3 ? 'Сейчас должен светиться светодиод ' + (t.a + 1) + '.' : '';
+  if (running && t.targetType === 2 && !busy.has('bndLed') && document.activeElement !== $('bndLed')) $('bndLed').value = t.a + 1;
+  $('testBanner').hidden = !(running || wiz);
+  $('testBannerText').textContent = wiz ? 'Идёт определение порядка цветов, эффекты остановлены.' : 'Идёт проверка ленты' + (t.paused ? ' (пауза)' : '') + ', эффекты остановлены.';
+  wizRender();
+}
+
+function wizRender() {
+  const step = wizard.step;
+  $('wizIdle').hidden = step !== 0;
+  $('wizChannel').hidden = step !== 1;
+  $('wizConfirm').hidden = step !== 2;
+  $('wizStart').disabled = !segData.segments.length;
+  if (step === 1) $('wizQuestion').textContent = 'Канал ' + (wizard.channel + 1) + ' из 3. Каким цветом светятся светодиоды ' + rangeText(wizard.start, wizard.end) + '?';
+  if (step === 2) {
+    const lit = ledTest.mode !== 0;
+    $('wizCheck').textContent = lit
+      ? 'Найден порядок ' + ORDER_NAMES[wizard.proposedOrder] + '. Светодиоды ' + rangeText(wizard.start, wizard.end) + ' сейчас должны быть КРАСНЫМИ. Они красные?'
+      : 'Контрольный красный погас по тайм-ауту. Отмени и повтори определение.';
+    $('wizYes').disabled = !lit;
+  }
+}
+
+async function ledTestLoad() {
+  try {
+    const [test, wiz] = await Promise.all([api.get('/api/ledtest'), api.get('/api/wizard')]);
+    ledTest = test;
+    wizard = wiz;
+    $('ltStatus').textContent = '';
+    ledTestRenderStatus();
+  } catch (e) {
+    $('ltStatus').textContent = 'Нет ответа контроллера: состояние могло измениться.';
+  }
+  ledTestSchedule();
+}
+
+// тест идёт на контроллере сам: страница только читает его состояние
+function ledTestSchedule() {
+  clearTimeout(ledTestTimer);
+  if (!ledTest.mode && !wizard.step) return;
+  ledTestTimer = setTimeout(ledTestLoad, $('tab-strip').classList.contains('active') ? 500 : 3000);
+}
+
+async function ledTestSend(path, params) {
+  try {
+    ledTest = await api.post('/api/ledtest/' + path, params);
+    $('ltStatus').textContent = 'Команда принята контроллером.';
+    ledTestRenderStatus();
+    ledTestSchedule();
+    return true;
+  } catch (e) {
+    $('ltStatus').textContent = 'Команда не выполнена: ' + e.message;
+    toast(e.message);
+    return false;
+  }
+}
+
+function ledNumber(id) {
+  const n = Number($(id).value);
+  if (Number.isInteger(n) && n >= 1 && st && n <= st.ledAm) return n - 1;
+  toast('Номер светодиода: от 1 до ' + (st ? st.ledAm : '?'));
+  return -1;
+}
+
+function ledTestStartColor(color) {
+  const target = $('ltTarget').value;
+  if (target === 'all') return ledTestSend('start', { target: 0, color });
+  if (target !== 'led') return ledTestSend('start', { target: 1, a: target.slice(3), color });
+  const a = ledNumber('ltLed');
+  return a < 0 ? Promise.resolve(false) : ledTestSend('start', { target: 2, a, color });
+}
+
+async function ledTestAutoStart() {
+  const step = Math.round(Number($('ltStep').value.replace(',', '.')) * 1000);
+  if (!(step >= 100 && step <= 60000)) { toast('Шаг: от 0,1 до 60 секунд'); return; }
+  if (await ledTestStartColor(0)) await ledTestSend('auto', { step });
+}
+
+async function boundaryMove(delta) {
+  if (ledTest.mode && ledTest.targetType === 2) return ledTestSend('boundary', { action: delta > 0 ? 'next' : 'prev' });
+  const led = ledNumber('bndLed');
+  if (led >= 0) await ledTestSend('boundary', { action: 'manual', led: Math.max(0, Math.min(st.ledAm - 1, led + delta)) });
+}
+
+async function wizSend(path, params) {
+  try {
+    const r = await api.post('/api/wizard/' + path, params);
+    await ledTestLoad();
+    return r;
+  } catch (e) {
+    toast(e.message);
+    return null;
+  }
+}
+
+async function wizBegin() {
+  const s = segData.segments[Number($('wizSeg').value)];
+  if (!s) return;
+  if (ledTest.mode && !(await ledTestSend('stop'))) return;
+  wizAnswers = [];
+  $('wizResult').textContent = '';
+  await wizSend('start', { start: s.start, end: s.end, name: s.name });
+}
+
+async function wizReply(ans) {
+  const duplicate = ans < 3 && wizAnswers.includes(ans);
+  const r = await wizSend('answer', { ans });
+  if (!r) return;
+  wizAnswers.push(ans);
+  if (r.step === 0) $('wizResult').textContent = (duplicate ? WIZ_FAIL.dup : WIZ_FAIL[ans] || WIZ_FAIL[6]) + ' Ничего не сохранено.';
+}
+
+// участок уже есть: прошивка не умеет переписать его через confirm, поэтому тест закрывается, а порядок сохраняется правкой участка
+async function wizAccept() {
+  const { start, end, proposedOrder } = wizard;
+  const s = segData.segments.find((x) => x.start === start && x.end === end);
+  const r = await wizSend('confirm', { ok: s ? 0 : 1 });
+  if (!r) return;
+  try {
+    if (s) segApply(await api.post('/api/segments', { i: s.i, order: proposedOrder }));
+    else if (!r.saved) throw new Error('участок не создан: диапазон занят или мест нет');
+    else await segLoad();
+    $('wizResult').textContent = 'Сохранён порядок ' + ORDER_NAMES[proposedOrder] + (s ? ' для участка «' + s.name + '».' : '.');
+  } catch (e) {
+    $('wizResult').textContent = 'Не сохранено: ' + e.message;
+  }
+}
+
+async function wizDrop(message) {
+  if (await wizSend('cancel')) $('wizResult').textContent = message;
+}
+
+function stripStart() {
+  api.get('/api/segments').then((data) => { segApply(data); ledTestLoad(); }).catch(() => { /* старая прошивка или нет связи */ });
+}
+
+// названия зон и участков прошивка хранит в 15 байтах UTF-8: лишнее отсекается уже в поле ввода
+function limitName(input) {
+  input.addEventListener('input', () => {
+    const fit = fitBytes(input.value, 15);
+    if (fit !== input.value) input.value = fit;
+  });
+}
+
+function initStrip() {
+  limitName($('segName'));
+  limitName($('zName'));
+  $('cfgLedAm').addEventListener('change', () => { if ($('cfgLedAm').value !== '') setLedAmount($('cfgLedAm').value); });
+  $('segAdd').addEventListener('click', () => segOpenEditor(-1));
+  $('segSave').addEventListener('click', segSaveEditor);
+  $('segCancel').addEventListener('click', segCloseEditor);
+  TEST_COLORS.forEach((_, color) => $('ltColor' + color).addEventListener('click', () => ledTestStartColor(color)));
+  $('ltTarget').addEventListener('change', () => {
+    $('ltLedRow').hidden = $('ltTarget').value !== 'led';
+    if (ledTest.mode === 1) ledTestStartColor(ledTest.color);
+  });
+  $('ltLed').addEventListener('change', () => { if (ledTest.mode === 1) ledTestStartColor(ledTest.color); });
+  $('ltPrev').addEventListener('click', () => ledTestSend('prev'));
+  $('ltNext').addEventListener('click', () => ledTestSend('next'));
+  $('ltAuto').addEventListener('click', ledTestAutoStart);
+  $('ltPause').addEventListener('click', () => ledTestSend('pause'));
+  $('ltResume').addEventListener('click', () => ledTestSend('resume'));
+  $('ltStop').addEventListener('click', () => ledTestSend('stop'));
+  trackBusy($('ltBright'));
+  const sendBright = debounced((pct) => ledTestSend('bright', { pct }), 150);
+  $('ltBright').addEventListener('input', () => {
+    $('ltBright-val').textContent = $('ltBright').value + '%';
+    sendBright($('ltBright').value);
+  });
+  for (const [id, action] of [['bndFirst', 'first'], ['bndLast', 'last'], ['bndWhole', 'whole']]) {
+    $(id).addEventListener('click', () => ledTestSend('boundary', { action, seg: $('bndSeg').value }));
+  }
+  $('bndAlt').addEventListener('click', () => {
+    if ($('bndSeg').value === $('bndSegB').value) { toast('Выбери два разных участка'); return; }
+    ledTestSend('alt', { segA: $('bndSeg').value, segB: $('bndSegB').value });
+  });
+  $('bndPrev').addEventListener('click', () => boundaryMove(-1));
+  $('bndNext').addEventListener('click', () => boundaryMove(1));
+  $('bndLed').addEventListener('change', () => {
+    const led = ledNumber('bndLed');
+    if (led >= 0) ledTestSend('boundary', { action: 'manual', led });
+  });
+  $('wizStart').addEventListener('click', wizBegin);
+  for (const b of document.querySelectorAll('#wizAnswers button')) b.addEventListener('click', () => wizReply(Number(b.dataset.ans)));
+  $('wizCancel').addEventListener('click', () => wizDrop('Отменено, ничего не сохранено.'));
+  $('wizYes').addEventListener('click', wizAccept);
+  $('wizNo').addEventListener('click', () => wizDrop('Порядок не сохранён. Повтори определение.'));
+  $('testBannerStop').addEventListener('click', () => (wizard.step ? wizDrop('Отменено, ничего не сохранено.') : ledTestSend('stop')));
+  document.addEventListener('gt-tab', (e) => { if (e.detail === 'strip') { segLoad(); ledTestLoad(); } });
 }
 
 // ---------- геометрия карты координат (чистые функции, проверяются в web/test) ----------
@@ -974,7 +2235,7 @@ async function hexBuild() {
   if (need > st.ledMax) { toast('Схема требует ' + need + ' светодиодов: больше предела прошивки (' + st.ledMax + ')'); hexInfo(); return; }
   const was = st.ledAm;
   if (was !== need) {
-    await setParams({ ledAm: need });   // число светодиодов берём из файла (ошибку покажет setParams)
+    await setLedAmount(need);   // число светодиодов берём из файла (ошибку покажет setParams)
     if (!st || st.ledAm !== need) { hexInfo(); return; }
   }
   await coordsLoad();   // число светодиодов берём с гирлянды: сохранение требует то же число
@@ -2010,6 +3271,9 @@ function init() {
   initControl();
   initEffects();
   initScenes();
+  initZones();
+  initPlaylist();
+  initStrip();
   initCoords();
   initSpiral();
   initHex();
@@ -2026,9 +3290,10 @@ function startApp() {
   if (guardUi.started) return;
   guardUi.started = true;
   schedStart();
+  stripStart();
   refresh();
   setInterval(refresh, 2000);
 }
 
 if (typeof document !== 'undefined') init();
-if (typeof module !== 'undefined') module.exports = { EFFECT_NAMES, spiralLayout, flipVertical, zoomedView, zoomAround, clampPan, ZOOM_MIN, ZOOM_MAX, tokenValid, genToken, minToTime, timeToMin, tzLabel, daysFromMask, maskFromDays, clockText, degToCenti, todayText, debounced, describeError, fitBytes, hexToPoints, pointsToHex, fitView, toScreen, toWorld, nearestPoint, suspiciousPoints };
+if (typeof module !== 'undefined') module.exports = { segGaps, segOverlaps, EFFECT_NAMES, EFFECT_META, effScaleLabel, effHasDirection, effHasPalette, effectShortDesc, spiralLayout, flipVertical, zoomedView, zoomAround, clampPan, ZOOM_MIN, ZOOM_MAX, tokenValid, genToken, minToTime, timeToMin, tzLabel, daysFromMask, maskFromDays, clockText, degToCenti, todayText, debounced, describeError, fitBytes, hexToPoints, pointsToHex, fitView, toScreen, toWorld, nearestPoint, suspiciousPoints };

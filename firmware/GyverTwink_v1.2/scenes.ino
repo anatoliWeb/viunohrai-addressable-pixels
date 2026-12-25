@@ -137,7 +137,7 @@ static bool scenesSave() {
 }
 
 void scenesBegin() {
-  LittleFS.begin();   // при первом запуске раздел форматируется сам
+  GT_FS_BEGIN();   // при первом запуске раздел форматируется сам (платформенная разница - platform_config.h)
   scenesLoad();
 }
 

@@ -179,7 +179,7 @@ try {
   check((await page.textContent('#foot')).includes('Прошивка host'), 'версия прошивки показана в подвале');
   check((await page.$eval('#bright', (e) => e.value)) === '100', 'яркость из состояния устройства (100)');
 
-  check((await page.$$('#tabs [role=tab]')).length === 7 && (await page.getAttribute('#tabs [data-tab=control]', 'aria-selected')) === 'true', 'вкладки размечены для скринридеров (role=tab, aria-selected)');
+  check((await page.$$('#tabs [role=tab]')).length === 9 && (await page.getAttribute('#tabs [data-tab=control]', 'aria-selected')) === 'true', 'вкладки размечены для скринридеров (role=tab, aria-selected)');
   console.log('вкладка «Управление»');
   await page.click('#power');
   check(await stateIs('power', 0), 'кнопка питания выключает ленту');
@@ -239,7 +239,7 @@ try {
   console.log('вкладка «Эффекты»');
   await page.click('[data-tab=effects]');
   check(await page.isVisible('#effList'), 'вкладка открылась');
-  check((await page.$$('#effList button')).length === 29, '29 эффектов в списке (22 палитры, 6 новых и Огонь v2)');
+  check((await page.$$('#effList button')).length === 33, '33 эффекта в списке (22 палитры, 6 новых, Огонь v2, 3 из Pixel Lab и метеор)');
   check(await page.isHidden('#effEditor'), 'редактор скрыт, пока эффект не выбран');
   await page.click('#eff-7');
   check(await stateIs('curEff', 7), 'выбор эффекта делает его текущим');
@@ -430,6 +430,61 @@ try {
   check(await until(async () => (await page.$$('#sceneList li')).length === 8), 'освободившееся место снова доступно');
   await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_scenes.png'), fullPage: true });
   jsErrors.length = 0;
+
+  console.log('вкладка «Зоны»');
+  const zform = async (p, params) => {
+    const r = await fetch(base + p, { method: 'POST', headers: { 'X-Requested-With': 'GyverTwink', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
+    return { status: r.status, json: await r.json().catch(() => ({})) };
+  };
+  const getZones = async () => (await fetch(base + '/api/zones')).json();
+  await page.click('[data-tab=control]');
+  await setNumber('#ledAm', 450);
+  check(await stateIs('ledAm', 450), 'подготовка: 450 светодиодов для пресета «Ёлка 450»');
+  await page.click('[data-tab=zones]');
+  check(await page.isVisible('#zoneEmpty'), 'без зон: подсказка, что лента показывает общий эффект');
+  check(!(await page.isChecked('#zMode')), 'режим по умолчанию - «Общий»');
+  await page.click('#zPreset');
+  check(await until(async () => (await getZones()).count === 2), 'пресет создал 2 зоны');
+  let zs = await getZones();
+  check(zs.zones[0].start === 0 && zs.zones[0].end === 399, 'зона «Ёлка»: 1-400');
+  check(zs.zones[1].start === 400 && zs.zones[1].end === 449, 'зона «Звезда»: 401-450');
+  check(await until(async () => (await page.$$('#zoneList li')).length === 2), 'обе зоны показаны в списке');
+  check(await until(async () => (await page.$$('.zmap .seg')).length === 2), 'карта диапазонов нарисована');
+
+  await page.check('#zMode');
+  check(await until(async () => (await getZones()).mode === 1), 'включён режим «Зоны» со страницы');
+  await page.click('#zoneList li:nth-child(1) .edit');
+  check(await page.isVisible('#zoneEditor'), 'редактор зоны открыт');
+  await setRange('#zBright', 90);
+  await page.selectOption('#zEff', '3');
+  await page.click('#zSave');
+  check(await until(async () => (await getZones()).zones[0].bright === 90), 'яркость первой зоны сохранена отдельно от второй');
+  zs = await getZones();
+  check(zs.zones[1].bright !== 90, 'вторая зона не затронута правкой первой');
+
+  check((await zform('/api/zones', { name: 'X', start: '399', end: '420' })).status === 409, 'новая зона, пересекающая существующую, отклонена (409)');
+  check((await getZones()).count === 2, 'после отказа зон по-прежнему две');
+
+  await page.click('#zoneList li:nth-child(2) .edit');
+  await page.click('#zHighlight');
+  check(await until(() => state.calib === 1), 'подсветка границ зоны включила калибровочный режим на гирлянде');
+  await page.click('#zHighlight');
+  check(await until(() => state.calib === 0), 'повторное нажатие подсветку выключило');
+  await page.click('#zCancel');
+
+  page.once('dialog', (d) => d.accept());
+  await page.click('#zoneList li:nth-child(2) button:not(.edit)');
+  check(await until(async () => (await getZones()).count === 1), 'зона удалена со страницы');
+
+  await page.uncheck('#zMode');
+  check(await until(async () => (await getZones()).mode === 0), 'возврат в режим «Общий»');
+  check((await getZones()).count === 1, 'оставшаяся зона никуда не делась при переключении режима');
+  check(await fitsScreen(), 'вкладка «Зоны» помещается по ширине экрана 390 px');
+  await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_zones.png'), fullPage: true });
+  jsErrors.length = 0;
+  await page.click('[data-tab=control]');
+  await setNumber('#ledAm', 120);
+  check(await stateIs('ledAm', 120), 'число светодиодов возвращено к 120 после теста зон');
 
   console.log('вкладка «Расписание»');
   const form = async (p, params) => {
@@ -962,7 +1017,7 @@ try {
 
   await page.click('[data-tab=effects]');
   check((await page.getAttribute('#tabs [data-tab=effects]', 'aria-selected')) === 'true' && (await page.getAttribute('#tabs [data-tab=control]', 'aria-selected')) === 'false', 'aria-selected переключается вместе с вкладкой');
-  for (const tab of ['control', 'effects', 'scenes', 'sched', 'vcalib', 'coords', 'ota']) {
+  for (const tab of ['control', 'effects', 'scenes', 'sched', 'vcalib', 'coords', 'zones', 'strip', 'ota']) {
     await page.click('[data-tab=' + tab + ']');
     check(await fitsScreen(), 'вкладка «' + tab + '» помещается по ширине экрана 390 px');
   }

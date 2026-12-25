@@ -30,9 +30,15 @@
   <button role="tab" aria-controls="tab-sched" aria-selected="false" data-tab="sched">Расписание</button>
   <button role="tab" aria-controls="tab-vcalib" aria-selected="false" data-tab="vcalib">Калибровка</button>
   <button role="tab" aria-controls="tab-coords" aria-selected="false" data-tab="coords">Координаты</button>
+  <button role="tab" aria-controls="tab-zones" aria-selected="false" data-tab="zones">Зоны</button>
+  <button role="tab" aria-controls="tab-strip" aria-selected="false" data-tab="strip">Участки</button>
   <button role="tab" aria-controls="tab-ota" aria-selected="false" data-tab="ota">Прошивка</button>
 </nav>
 <main>
+  <div class="card" id="testBanner" hidden role="status">
+    <p id="testBannerText"></p>
+    <button id="testBannerStop" type="button" class="btn block">Остановить и вернуть эффекты</button>
+  </div>
   <section class="tab active" id="tab-control" role="tabpanel">
     <div class="card">
       <button id="power" class="btn off">Выключено</button>
@@ -60,20 +66,59 @@
           <option value="0">RGB</option><option value="1">RBG</option><option value="2">GRB</option>
           <option value="3">GBR</option><option value="4">BRG</option><option value="5">BGR</option>
         </select></div>
+      <p class="hint">Это общий порядок: он действует на светодиоды вне участков вкладки «Участки».</p>
       <p class="hint">Если цвета перепутаны (например, красный верный, а зелёный и синий поменялись местами), выбери другой порядок. Проверка: на вкладке «Эффекты» включи «Огонь v2», выбери уровень 6 и по очереди двигай ползунки красного, зелёного и синего: каждый должен давать свой цвет. У многих 12-вольтовых лент порядок BRG. Настройка относится к ленте и в сцены не входит.</p>
+    </div>
+    <div class="card">
+      <h2>Диагностика</h2>
+      <div class="row"><label for="diagAuto">Автообновление</label><input id="diagAuto" type="checkbox" checked></div>
+      <div class="row"><label>Прошивка</label><span class="val" id="diagFw"></span></div>
+      <div class="row"><label>Свободно RAM</label><span class="val" id="diagHeap"></span></div>
+      <div class="row"><label>Светодиодов</label><span class="val" id="diagLed"></span></div>
+      <div class="row"><label>Текущий эффект</label><span class="val" id="diagEff"></span></div>
+      <div class="row"><label>Порядок цветов</label><span class="val" id="diagOrder"></span></div>
+      <div class="row"><label>Показ по зонам</label><span class="val" id="diagZones"></span></div>
+      <p class="hint">Платформа, протокол, FPS, время кадра, пропущенные кадры, время работы и причина перезагрузки на этой прошивке пока не передаются по API — показаны только доступные сейчас показатели.</p>
     </div>
   </section>
 
   <section class="tab" id="tab-effects" role="tabpanel">
     <div class="card">
-      <h2>Эффект</h2>
+      <h2>Каталог эффектов</h2>
+      <div class="row"><input id="effSearch" type="text" placeholder="Поиск по названию или номеру" autocomplete="off"></div>
+      <div class="row filterrow" id="effFilters">
+        <button type="button" class="chip active" data-filter="all">Все</button>
+        <button type="button" class="chip" data-filter="fav">Избранное</button>
+        <button type="button" class="chip" data-filter="recent">Недавние</button>
+      </div>
+      <div class="row"><label for="effCat">Категория</label>
+        <select id="effCat">
+          <option value="">Все категории</option>
+          <option value="0">Градиент</option>
+          <option value="1">Шум</option>
+          <option value="2">Мерцание</option>
+          <option value="3">Бегущие огни</option>
+          <option value="4">Огонь</option>
+          <option value="5">Волны</option>
+          <option value="6">Дыхание</option>
+          <option value="7">Комета</option>
+        </select></div>
+      <p class="hint" id="effListInfo"></p>
       <ul id="effList"></ul>
+      <p class="hint" id="effListEmpty" hidden>Ничего не найдено. Измени поиск или категорию.</p>
     </div>
     <div class="card" id="effEditor" hidden>
       <h2 id="effName"></h2>
       <div class="row"><label for="effFav">В избранном (участвует в автосмене)</label><input id="effFav" type="checkbox"></div>
-      <div class="row"><label for="effScale">Масштаб</label><input id="effScale" type="range" min="0" max="255"><span class="val" id="effScale-val"></span></div>
+      <div class="row" id="effScaleRow"><label for="effScale" id="effScale-label">Масштаб</label><input id="effScale" type="range" min="0" max="255"><span class="val" id="effScale-val"></span></div>
       <div class="row"><label for="effSpeed">Скорость</label><input id="effSpeed" type="range" min="0" max="255"><span class="val" id="effSpeed-val"></span></div>
+      <div id="meteorBox" hidden>
+        <div class="row"><label for="effInterval">Интервал, с</label><input id="effInterval" type="range" min="1" max="20"><span class="val" id="effInterval-val"></span></div>
+        <h3>Цвета метеоров</h3>
+        <p class="hint" id="meteorColorsInfo"></p>
+        <div class="row" id="meteorColors"></div>
+        <div class="row"><button id="meteorAdd" type="button" class="btn secondary">Добавить цвет</button><button id="meteorReset" type="button" class="btn secondary">Радуга</button></div>
+      </div>
       <div id="fire2Box" hidden>
         <div class="row"><label for="effShape">Колпак</label><input id="effShape" type="range" min="0" max="255"><span class="val" id="effShape-val"></span></div>
         <div class="row"><label for="effSparks">Искры</label><input id="effSparks" type="range" min="0" max="255"><span class="val" id="effSparks-val"></span></div>
@@ -185,6 +230,167 @@
       <div class="bar"><div id="vBar2"></div></div>
       <p class="hint" id="vResult"></p>
       <p class="hint">Разбор идёт в браузере и занимает от десятков секунд до пары минут (видео перематывается по кадрам). Результат откроется на вкладке «Координаты»: проверь точки и сохрани.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-zones" role="tabpanel">
+    <div class="card">
+      <h2>Режим показа</h2>
+      <div class="row"><label for="zMode">Независимые зоны</label><input id="zMode" type="checkbox"></div>
+      <p class="hint">Выключено («Общий») — один эффект на всю ленту, как на вкладке «Эффекты». Включено («Зоны») — каждая зона ниже показывает свой эффект независимо. Переключение не стирает настройки ни общего режима, ни зон.</p>
+    </div>
+    <div class="card">
+      <h2>Диапазоны на ленте</h2>
+      <div id="zMap" class="zmap"></div>
+      <p class="hint" id="zMapInfo"></p>
+    </div>
+    <div class="card">
+      <h2>Зоны</h2>
+      <ul id="zoneList"></ul>
+      <p id="zoneEmpty" class="hint">Зон пока нет: вся лента показывает общий эффект.</p>
+      <div class="row btnrow">
+        <button id="zAdd" class="btn secondary">+ Новая зона</button>
+        <button id="zPreset" class="btn secondary">Применить «Ёлка 450»</button>
+      </div>
+      <p class="hint">Пресет «Ёлка 450» создаёт две зоны: «Ёлка» (светодиоды 1–400) и «Звезда» (401–450); нужно ровно 450 светодиодов на вкладке «Управление».</p>
+    </div>
+    <div class="card" id="zoneEditor" hidden>
+      <h2 id="zoneEditorTitle">Зона</h2>
+      <div class="row"><label for="zName">Название</label><input id="zName" type="text" maxlength="15" autocomplete="off"></div>
+      <div class="row"><label for="zStart">Первый светодиод</label><input id="zStart" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="zEnd">Последний светодиод</label><input id="zEnd" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="zEn">Включена</label><input id="zEn" type="checkbox" checked></div>
+      <div class="row"><label for="zEff">Эффект</label><select id="zEff"></select></div>
+      <div class="row"><label for="zBright">Яркость</label><input id="zBright" type="range" min="0" max="255"><span class="val" id="zBright-val"></span></div>
+      <div class="row"><label for="zSpeed">Скорость</label><input id="zSpeed" type="range" min="0" max="255"><span class="val" id="zSpeed-val"></span></div>
+      <div class="row" id="zScaleRow"><label for="zScale" id="zScale-label">Масштаб</label><input id="zScale" type="range" min="0" max="255"><span class="val" id="zScale-val"></span></div>
+      <div class="row"><label for="zRev">Обратное направление</label><input id="zRev" type="checkbox"></div>
+      <div class="row" id="zUseColorRow"><label for="zUseColor">Свой цвет вместо палитры</label><input id="zUseColor" type="checkbox"></div>
+      <div id="zColorBox">
+        <div class="row"><label for="zR">Красный</label><input id="zR" type="range" min="0" max="255"><span class="val" id="zR-val"></span></div>
+        <div class="row"><label for="zG">Зелёный</label><input id="zG" type="range" min="0" max="255"><span class="val" id="zG-val"></span></div>
+        <div class="row"><label for="zB">Синий</label><input id="zB" type="range" min="0" max="255"><span class="val" id="zB-val"></span></div>
+      </div>
+      <p class="hint">Порядок цветов ленты настраивается на вкладке «Участки».</p>
+      <div class="row btnrow">
+        <button id="zHighlight" class="btn secondary">Подсветить границы</button>
+        <button id="zSave" class="btn">Сохранить</button>
+        <button id="zDelete" class="btn secondary">Удалить зону</button>
+        <button id="zCancel" class="btn secondary">Отмена</button>
+      </div>
+      <p class="hint" id="zHint"></p>
+    </div>
+    <div class="card" id="plCard" hidden>
+      <h2>Плейлист зоны</h2>
+      <div class="row"><label for="plMode">Режим</label>
+        <select id="plMode">
+          <option value="0">Один эффект</option>
+          <option value="1">Унаследовать от зоны</option>
+          <option value="2">По порядку</option>
+          <option value="3">Случайно</option>
+          <option value="4">Синхронно с зоной</option>
+          <option value="5">Выключена</option>
+        </select></div>
+      <div class="row" id="plRefRow"><label for="plRef">Целевая зона</label><select id="plRef"></select></div>
+      <p class="hint" id="plModeHint"></p>
+      <div class="row"><label>Сейчас играет</label><span id="plActive" class="val"></span></div>
+      <div class="row btnrow"><button id="plNext" class="btn secondary">Следующий эффект</button></div>
+      <h3>Список эффектов (до 4)</h3>
+      <ul id="plSlotList"></ul>
+      <div class="row btnrow" id="plAddRow">
+        <select id="plAddEff"></select>
+        <input id="plAddDur" type="number" min="0" max="255" value="10" inputmode="numeric" aria-label="Длительность, с">
+        <button id="plAddBtn" class="btn secondary">+ Добавить эффект</button>
+      </div>
+      <p class="hint">Длительность — в секундах, 0 — не переключать автоматически (только кнопкой «Следующий эффект»).</p>
+      <h3>Пресеты</h3>
+      <div class="row btnrow">
+        <select id="plPreset"></select>
+        <button id="plPresetBtn" class="btn secondary">Применить пресет</button>
+      </div>
+      <p class="hint" id="plPresetError"></p>
+      <p class="hint">Пресет заменяет список эффектов этой зоны целиком; после применения его можно редактировать как обычно.</p>
+      <h3>Копировать этот плейлист в другую зону</h3>
+      <div class="row btnrow">
+        <select id="plCopyTo"></select>
+        <button id="plCopyBtn" class="btn secondary">Скопировать</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-strip" role="tabpanel">
+    <div class="card">
+      <h2>Конфигурация гирлянды</h2>
+      <div class="row"><label for="cfgLedAm">Количество светодиодов</label><input id="cfgLedAm" type="number" min="1" inputmode="numeric"></div>
+      <div id="segMap" class="zmap"></div>
+      <p class="hint" id="segWarn"></p>
+    </div>
+    <div class="card">
+      <h2>Участки ленты</h2>
+      <p class="hint">Участок — отрезок ленты со своим порядком цветов. На эффекты и зоны он не влияет.</p>
+      <ul id="segList"></ul>
+      <div class="row btnrow"><button id="segAdd" type="button" class="btn secondary">+ Новый участок</button></div>
+    </div>
+    <div class="card" id="segEditor" hidden>
+      <h2 id="segEditorTitle"></h2>
+      <div class="row"><label for="segName">Название</label><input id="segName" type="text" maxlength="15" autocomplete="off"></div>
+      <div class="row"><label for="segStart">Первый светодиод</label><input id="segStart" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="segEnd">Последний светодиод</label><input id="segEnd" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="segOrder">Порядок цветов</label><select id="segOrder"><option value="0">RGB</option><option value="1">RBG</option><option value="2">GRB</option><option value="3">GBR</option><option value="4">BRG</option><option value="5">BGR</option></select></div>
+      <div class="row btnrow"><button id="segSave" type="button" class="btn">Сохранить</button><button id="segCancel" type="button" class="btn secondary">Отмена</button></div>
+      <p class="hint" id="segHint" role="alert"></p>
+    </div>
+    <div class="card">
+      <h2>Проверка цветов</h2>
+      <div class="expected"><span id="ltSwatch" class="swatch" hidden></span><strong id="ltColorName"></strong></div>
+      <p id="ltInfo"></p>
+      <p class="hint" id="ltPower" hidden>Гирлянда выключена: тестовые цвета не выводятся. Включи её на вкладке «Управление».</p>
+      <p class="hint" id="ltStatus"></p>
+      <div class="row"><label for="ltTarget">Что проверять</label><select id="ltTarget"></select></div>
+      <div class="row" id="ltLedRow" hidden><label for="ltLed">Номер светодиода</label><input id="ltLed" type="number" min="1" value="1" inputmode="numeric"></div>
+      <div class="btngrid" id="ltColors"><button type="button" class="btn secondary" id="ltColor0">Красный</button><button type="button" class="btn secondary" id="ltColor1">Зелёный</button><button type="button" class="btn secondary" id="ltColor2">Синий</button><button type="button" class="btn secondary" id="ltColor3">Белый</button><button type="button" class="btn secondary" id="ltColor4">Выкл</button></div>
+      <div class="row btnrow"><button id="ltPrev" type="button" class="btn secondary">Предыдущий цвет</button><button id="ltNext" type="button" class="btn secondary">Следующий цвет</button></div>
+      <div class="row"><label for="ltStep">Шаг автоматической смены, с</label><input id="ltStep" type="number" min="0.1" max="60" step="0.1" value="1" inputmode="decimal"></div>
+      <div class="btngrid">
+        <button id="ltAuto" type="button" class="btn">Автотест</button>
+        <button id="ltPause" type="button" class="btn secondary">Пауза</button>
+        <button id="ltResume" type="button" class="btn secondary">Продолжить</button>
+        <button id="ltStop" type="button" class="btn secondary">Стоп</button>
+      </div>
+      <div class="row"><label for="ltBright">Яркость проверки</label><input id="ltBright" type="range" min="1" max="100"><span class="val" id="ltBright-val"></span></div>
+      <p class="hint">Автотест идёт на гирлянде сам, даже если закрыть страницу. Без новых команд она вернётся к эффектам через 2 минуты (на паузе ждёт).</p>
+    </div>
+    <div class="card" id="bndCard">
+      <h2>Границы участков</h2>
+      <div class="row"><label for="bndSeg">Участок</label><select id="bndSeg"></select></div>
+      <div class="btngrid">
+        <button id="bndFirst" type="button" class="btn secondary">Первый LED</button>
+        <button id="bndLast" type="button" class="btn secondary">Последний LED</button>
+        <button id="bndWhole" type="button" class="btn secondary">Весь участок</button>
+      </div>
+      <div class="row"><label for="bndSegB">Чередовать с участком</label><select id="bndSegB"></select></div>
+      <div class="row btnrow"><button id="bndAlt" type="button" class="btn secondary">Чередовать два участка</button></div>
+      <div class="row"><button id="bndPrev" type="button" class="btn secondary" aria-label="Предыдущий светодиод">◀</button><label for="bndLed">Светодиод №</label><input id="bndLed" type="number" min="1" value="1" inputmode="numeric"><button id="bndNext" type="button" class="btn secondary" aria-label="Следующий светодиод">▶</button></div>
+      <p id="bndLedNow"></p>
+    </div>
+    <div class="card" id="wizCard">
+      <h2>Определить порядок цветов</h2>
+      <div id="wizIdle">
+        <p class="hint">Участок по очереди загорится тремя каналами, ты называешь увиденные цвета. Сохранение — только после контрольного красного. Нужен хотя бы один сохранённый участок.</p>
+        <div class="row"><label for="wizSeg">Участок</label><select id="wizSeg"></select></div>
+        <div class="row btnrow"><button id="wizStart" type="button" class="btn">Начать</button></div>
+      </div>
+      <div id="wizChannel" hidden>
+        <p id="wizQuestion"></p>
+        <div class="btngrid" id="wizAnswers"><button type="button" class="btn secondary" data-ans="0">Красный</button><button type="button" class="btn secondary" data-ans="1">Зелёный</button><button type="button" class="btn secondary" data-ans="2">Синий</button><button type="button" class="btn secondary" data-ans="3">Не светится</button><button type="button" class="btn secondary" data-ans="4">Несколько цветов</button><button type="button" class="btn secondary" data-ans="5">Светодиоды разные</button><button type="button" class="btn secondary" data-ans="6">Другое</button></div>
+        <div class="row btnrow"><button id="wizCancel" type="button" class="btn secondary">Отмена</button></div>
+      </div>
+      <div id="wizConfirm" hidden>
+        <div class="expected"><span class="swatch" style="background:#ff0000"></span><strong>КРАСНЫЙ</strong></div>
+        <p id="wizCheck"></p>
+        <div class="row btnrow"><button id="wizYes" type="button" class="btn">Да, красный — сохранить</button><button id="wizNo" type="button" class="btn secondary">Нет, не сохранять</button></div>
+      </div>
+      <p class="hint" id="wizResult" role="status"></p>
     </div>
   </section>
 

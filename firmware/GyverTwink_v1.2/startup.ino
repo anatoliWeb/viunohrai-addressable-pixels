@@ -15,6 +15,8 @@ void portalRoutine() {
 
 void startStrip() {
   strip = &FastLED.addLeds<LED_TYPE, LED_PIN, LED_ORDER>(leds, LED_MAX).setCorrection(TypicalLEDStrip);
+  // showLeds() не вимикає дизеринг сам (на відміну від FastLED.show), а при <100 кадрів/с він видимо блимає
+  strip->setDither(DISABLE_DITHER);
   colorOrderApply();   // порядок по умолчанию; настоящий читается из EEPROM позже
   strip->setLeds(leds, LED_MAX);
   strip->clearLedData();
@@ -58,6 +60,11 @@ void setupSTA() {
       fadeBlink(CRGB::Green);
       DEBUGLN("ok");
       myIP = WiFi.localIP();
+      // WiFi.setSleep(false) пробовали как обход мигания (раунд 4, 2026-12-20) - отменено: лента стала
+      // полностью гаснуть через несколько минут работы (тот же симптом, что раньше давал
+      // FASTLED_RMT_BUILTIN_DRIVER - см. platform_config.h). Отключённый power save держит радио активнее
+      // обычного, что, похоже, усиливает конфликт прерываний с RMT вместо того, чтобы его уменьшить.
+      // Мигание без полного отключения ленты - меньшее зло. См. docs/DECISIONS.md.
       return;
     }
     fader(CRGB::Yellow);

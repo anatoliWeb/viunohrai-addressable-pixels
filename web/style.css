@@ -21,6 +21,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -130,12 +131,27 @@ button.btn.block { width: 100%; }
 #power { width: 100%; min-height: 64px; font-size: 20px; }
 #power.off { background: transparent; color: var(--text); border: 2px solid var(--line); }
 .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
-#effList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#effSearch { width: 100%; }
+.filterrow { flex-wrap: wrap; gap: 8px; justify-content: flex-start; min-height: auto; }
+.chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+#effListInfo { margin-bottom: 4px; }
+#effList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#effList li { display: block; }
 #effList button {
   width: 100%;
-  min-height: 44px;
+  min-height: 56px;
   text-align: left;
-  padding: 0 12px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--bg);
@@ -144,6 +160,8 @@ button.btn.block { width: 100%; }
   font-size: 14px;
 }
 #effList button.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#effList .eff-desc { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 400; }
+#effScaleRow[hidden] { display: none; }
 /* «Огонь v2»: образец градиента и кнопки шести уровней жара (цвет кнопки - цвет уровня) */
 .fire-bar { height: 22px; border-radius: 6px; border: 1px solid var(--line); margin: 8px 0; }
 .fire-levels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 6px; }
@@ -191,3 +209,45 @@ code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
 #tab-vcalib input[type=file] { width: 100%; margin: 6px 0 10px; color: var(--text); }
 #tab-vcalib .row input[type=number] { width: 96px; }
 #sceneName { flex: 1 1 auto; width: auto; min-width: 0; }
+#zoneList, #segList { list-style: none; margin: 0; padding: 0; }
+#zoneList li, #segList li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
+#zoneList li + li, #segList li + li { border-top: 1px solid var(--line); }
+#zoneList .name, #segList .name { flex: 1 1 100%; overflow-wrap: anywhere; font-weight: 600; }
+#zoneList .name .range, #segList .name .range { color: var(--muted); font-weight: 400; font-size: 13px; }
+#zoneList .name.off { opacity: .55; }
+#zoneList button, #segList button { flex: 1 1 auto; min-height: 40px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+#zoneList button.edit, #segList button.edit { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.zmap { display: flex; height: 28px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
+.zmap .seg { height: 100%; border-right: 1px solid var(--bg); }
+.zmap .gap { height: 100%; background: var(--bg); }
+#tab-zones .row input[type=number], #tab-strip .row input[type=number] { width: 84px; }
+#tab-zones .row input[type=text], #tab-strip .row input[type=text] { flex: 1 1 auto; width: auto; min-width: 0; }
+.btnrow { flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+.row.btnrow .btn { flex: 1 1 auto; }
+.row select { min-width: 0; max-width: 60%; }
+#tab-strip .row select, #plRef { flex: 1 1 65%; max-width: 100%; }
+#tab-strip .row select + *, #tab-strip .row label[for$=Seg], #tab-strip .row label[for=ltTarget], #tab-strip .row label[for=bndSegB] { flex-basis: 30%; }
+.btngrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 8px 0; }
+.expected { display: flex; align-items: center; gap: 12px; font-size: 28px; line-height: 1.2; }
+.swatch { flex: 0 0 56px; height: 56px; border-radius: 10px; border: 2px solid var(--muted); }
+button:disabled, select:disabled, input:disabled { opacity: .45; }
+#zColorBox[hidden] { display: none; }
+#zScaleRow[hidden] { display: none; }
+#plCard h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+#plRefRow[hidden] { display: none; }
+#plSlotList { list-style: none; margin: 0; padding: 0; }
+#plSlotList > li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.pl-slot-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 40px; }
+.pl-slot-head select { flex: 1 1 calc(100% - 4ch); min-width: 0; }
+.pl-slot-head input[type=number] { width: 72px; }
+.pl-slot-head button { min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.pl-slot-ov { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.pl-slot-ov[hidden] { display: none; }
+.pl-slot-ov .row { min-height: 40px; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; }
+.pl-slot-ov .row label { flex: 1 1 60%; }
+.pl-slot-ov input[type=range] { flex: 1 1 70%; }
+#plAddRow { flex-wrap: wrap; }
+#plAddRow select { flex: 1 1 100%; max-width: 100%; }
+#plCard .btnrow select { flex: 1 1 60%; max-width: 100%; }
+#plAddRow .btn { flex: 1 1 auto; }
+#plAddRow input[type=number] { width: 84px; }

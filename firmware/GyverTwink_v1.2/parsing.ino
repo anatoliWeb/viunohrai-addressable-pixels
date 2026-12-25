@@ -16,7 +16,7 @@ byte pktStatus = PKT_OK;
 
 void reply(byte* data, byte size) {
   udp.beginPacket(udp.remoteIP(), udp.remotePort());
-  udp.write("GT");
+  udp.write((const uint8_t*)"GT", 2);
   udp.write(data, size);
   udp.endPacket();
 }

@@ -22,6 +22,8 @@ int main(int argc, char** argv) {
   }
   stripObj.setLeds(leds, LED_MAX);
   fxDefaults(effsX);   // как в setup() прошивки
+  fxDefaults2(effsX2);   // как в setup() прошивки (Cycle 03) - без этого эффекты effsX2 (pulse/comet/comets2)
+                          // стартовали с нулевых/мусорных параметров при e2e/браузерных тестах против этого сервера
   fire2Defaults(fire2);
   webBegin();
   fcntl(0, F_SETFL, fcntl(0, F_GETFL, 0) | O_NONBLOCK);   // команды тестов по stdin (например BUTTON3 - три нажатия кнопки)

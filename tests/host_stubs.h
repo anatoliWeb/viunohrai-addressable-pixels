@@ -331,6 +331,17 @@ struct EncButtonStub {
   }
 };
 
+// ---- Wi-Fi (только то, что нужно diag.ino/web.ino для диагностического выключения радио) ----
+#define WIFI_OFF 0
+#define WIFI_STA 1
+struct WiFiClassStub {
+  int mode_ = WIFI_STA;
+  void mode(int m) { mode_ = m; }
+  void begin() { mode_ = WIFI_STA; }
+  void begin(const char*, const char*) { mode_ = WIFI_STA; }
+};
+inline WiFiClassStub WiFi;
+
 // ---- mDNS ----
 struct MDNSResponder {
   std::string name;
@@ -675,6 +686,26 @@ struct EEManager {
   bool tick() { return false; }
 };
 
+// «сырой» побайтовый доступ к EEPROM (для миграции форматов, zones.ino: zonesMigrateLegacyV2) - в отличие
+// от EEManager-заглушки выше (которая лишь считает вызовы), здесь реально хранятся байты, чтобы тест мог
+// симулировать старый формат EEPROM и проверить его перенос в новый.
+struct EEPROMClass {
+  std::vector<uint8_t> data;
+  void begin(size_t size) { data.assign(size, 0xFF); }   // стёртая флеш-память читается как 0xFF
+  uint8_t read(int addr) const { return (addr >= 0 && addr < (int)data.size()) ? data[addr] : 0xFF; }
+  void write(int addr, uint8_t v) {
+    if (addr >= (int)data.size()) data.resize(addr + 1, 0xFF);
+    if (addr >= 0) data[addr] = v;
+  }
+  bool commit() { return true; }
+  size_t length() const { return data.size(); }
+};
+inline EEPROMClass& eepromStub() {
+  static EEPROMClass e;
+  return e;
+}
+#define EEPROM eepromStub()
+
 // ---- FastLED ----
 struct CRGB {
   uint8_t r = 0, g = 0, b = 0;
@@ -708,10 +739,10 @@ struct CLEDController {
   CRGB correction = CRGB(0xFF, 0xB0, 0xF0);   // последняя поправка цвета (setCorrection)
   void setCorrection(const CRGB& c) { correction = c; }
   int size() const { return count; }
-  CRGB sent[4];   // первые светодиоды в том виде, в каком они ушли на ленту в последнем showLeds (после перестановки порядка цветов)
+  CRGB sent[1000];   // все светодиоды в том виде, в каком они ушли на ленту в последнем showLeds (после перестановки порядка цветов)
   void showLeds(uint8_t bri = 255) {
     shown.push_back(bri);
-    for (int i = 0; i < 4 && i < count; i++) sent[i] = data[i];
+    for (int i = 0; i < 1000 && i < count; i++) sent[i] = data[i];
     if (!record) return;
     Frame f{fakeMillis(), bri, {}};
     for (int i = 0; i < count; i++) {
@@ -721,9 +752,23 @@ struct CLEDController {
   }
 };
 
-struct CRGBPalette16 {};
+// настоящие paletteArr[] в хост-тестах не заполняются (нет реальных градиентов), поэтому ColorFromPalette по умолчанию
+// возвращает псевдо-серый от idx (как раньше) - этого достаточно для проверки структуры эффектов. Единственное
+// исключение - палитра, явно собранная из двух цветов (zones.ino: fxOverridePal): такая хранит настоящий градиент
+// и ColorFromPalette обязана его вернуть, иначе цвет зоны (useColor) нельзя было бы проверить тестом.
+struct CRGBPalette16 {
+  bool real = false;
+  CRGB c1, c2;
+  CRGBPalette16() {}
+  CRGBPalette16(const CRGB& a) : real(true), c1(a), c2(a) {}
+  CRGBPalette16(const CRGB& a, const CRGB& b) : real(true), c1(a), c2(b) {}
+};
 enum TBlendType { LINEARBLEND };
-inline CRGB ColorFromPalette(const CRGBPalette16&, uint8_t idx, uint8_t, TBlendType) { return CRGB(idx, idx, idx); }
+inline CRGB ColorFromPalette(const CRGBPalette16& pal, uint8_t idx, uint8_t, TBlendType) {
+  if (!pal.real) return CRGB(idx, idx, idx);
+  return CRGB(pal.c1.r + ((int)pal.c2.r - pal.c1.r) * idx / 255, pal.c1.g + ((int)pal.c2.g - pal.c1.g) * idx / 255,
+              pal.c1.b + ((int)pal.c2.b - pal.c1.b) * idx / 255);
+}
 inline CRGB blend(const CRGB& a, const CRGB& b, uint8_t amt) {
   return CRGB(a.r + ((b.r - a.r) * amt) / 256, a.g + ((b.g - a.g) * amt) / 256, a.b + ((b.b - a.b) * amt) / 256);
 }

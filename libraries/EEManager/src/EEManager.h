@@ -53,12 +53,8 @@ public:
     // обновить данные в еепром сейчас
     void updateNow() {
         if (_ready) {            
-#ifdef ESP8266
             for (uint16_t i = 0; i < _size; i++) EEPROM.write(_addr + i, _data[i]);
             EEPROM.commit();
-#else
-            for (uint16_t i = 0; i < _size; i++) EEPROM.update(_addr + i, _data[i]);
-#endif
         }
     }
     
@@ -80,6 +76,7 @@ public:
     // сбросить ключ запуска. При перезагрузке (или вызове begin) запишутся стандартные данные 
     void reset() {
         EEPROM.write(_addr + _size, EEPROM.read(_addr + _size) + 1);   // меняем ключ на +1, при перезапуске будет дефолт
+        EEPROM.commit();
     }
     
     // получить размер данных

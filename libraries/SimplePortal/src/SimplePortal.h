@@ -15,9 +15,18 @@
 
 #ifndef _SimplePortal_h
 #define _SimplePortal_h
+#if defined(ESP8266)
 #include <ESP8266WiFi.h>
-#include <DNSServer.h>
 #include <ESP8266WebServer.h>
+using SimplePortalWebServer = ESP8266WebServer;
+#elif defined(ESP32)
+#include <WiFi.h>
+#include <WebServer.h>
+using SimplePortalWebServer = WebServer;
+#else
+#error "SimplePortal supports only ESP8266 and ESP32"
+#endif
+#include <DNSServer.h>
 
 #define SP_ERROR 0
 #define SP_SUBMIT 1

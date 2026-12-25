@@ -17,6 +17,8 @@ inline bool& fakeNtpOn() { static bool n = false; return n; }
 #define GT_NOW() fakeEpoch()
 #define GT_SET_TIME(s) (fakeEpoch() = (s))
 #define GT_NTP_BEGIN() (fakeNtpOn() = true)
+#define GT_MDNS_UPDATE() ((void)0)
+#define GT_FS_BEGIN() LittleFS.begin()
 
 #include "../firmware/GyverTwink_v1.2/Timer.h"
 #include "../firmware/GyverTwink_v1.2/web_page.h"
@@ -34,11 +36,18 @@ MM mm;
 Pwr pwr;
 Effects effs[ACTIVE_PALETTES * 2];
 Effects effsX[EXT_EFFECTS];
+Effects effsX2[EXT_EFFECTS2];
 Fire2 fire2;
+Effects meteorFx = meteorDefaults();
+MeteorCfg meteorCfg[2];
 ColorOrder colorOrder;
 Sched sched;
 Guard guard;
-EEManager EEcfg(cfg), EExy(*(byte (*)[XY_BASE][2])xy), EExyHi(*(byte (*)[LED_MAX - XY_BASE][2])&xy[XY_BASE]), EEmm(mm), EEpwr(pwr), EEeff(effs), EEfx(effsX), EEsched(sched), EEguard(guard), EEfire2(fire2), EEcolor(colorOrder);
+ZonesCfg zonesCfg;
+ZoneRuntime zoneRt[MAX_ZONES];
+ZoneRuntime globalRt;
+SegmentsCfg segsCfg;
+EEManager EEcfg(cfg), EExy(*(byte (*)[XY_BASE][2])xy), EExyHi(*(byte (*)[LED_MAX - XY_BASE][2])&xy[XY_BASE]), EEmm(mm), EEpwr(pwr), EEeff(effs), EEfx(effsX), EEfx2(effsX2), EEsched(sched), EEguard(guard), EEfire2(fire2), EEcolor(colorOrder), EEzones(zonesCfg), EEsegs(segsCfg), EEmeteor(meteorFx), EEmeteorCfg(meteorCfg);
 CRGBPalette16 paletteArr[ACTIVE_PALETTES];
 // порт веб-сервера берётся из GT_WEB_PORT; без него сервер без сети (юнит-тесты вызывают обработчики через test())
 EncButtonStub btn;
@@ -52,10 +61,34 @@ bool calibF = false;
 bool otaBusy = false;
 byte curEff = 0;
 byte forceEff = 0;
+int zoneHlIdx = -1;
+byte diagMode = 0;   // 0 = DIAG_OFF (diag.ino)
+uint16_t diagPeriodMs = 30;
+bool diagOneFrameDone = false;
+uint32_t diagWifiOffUntil = 0;
+// ledtest.ino/rgbwizard.ino (Cycle 03в) - оголошено тут з тієї ж причини, що й diagMode вище
+byte ledTestMode = 0;
+byte ledTestTargetType = 0;
+int16_t ledTestA = 0, ledTestB = 0;
+byte ledTestColor = 3;
+byte ledTestBrightPct = 10;
+uint16_t ledTestStepMs = 1000;
+bool ledTestPaused = false;
+uint32_t ledTestLastCmdMs = 0;
+WizState wiz;
+int wizBypassA = -1, wizBypassB = -1;
+int wizConfirmA = -1, wizConfirmB = -1;
+byte wizConfirmOrder = ORDER_GRB;
+uint32_t wizLastCmdMs = 0;
 
 // ---- тестируемый код ----
 #include "../firmware/GyverTwink_v1.2/colorder.ino"
+#include "../firmware/GyverTwink_v1.2/zones.ino"
+#include "../firmware/GyverTwink_v1.2/segments.ino"
 #include "../firmware/GyverTwink_v1.2/power.ino"
+#include "../firmware/GyverTwink_v1.2/diag.ino"
+#include "../firmware/GyverTwink_v1.2/ledtest.ino"
+#include "../firmware/GyverTwink_v1.2/rgbwizard.ino"
 #include "../firmware/GyverTwink_v1.2/switcher.ino"
 #include "../firmware/GyverTwink_v1.2/settings.ino"
 #include "../firmware/GyverTwink_v1.2/coords.ino"

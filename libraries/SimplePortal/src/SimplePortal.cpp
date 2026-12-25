@@ -1,6 +1,6 @@
 #include "SimplePortal.h"
 static DNSServer _SP_dnsServer;
-static ESP8266WebServer _SP_server(80);
+static SimplePortalWebServer _SP_server(80);
 
 const char SP_connect_page[] PROGMEM = R"rawliteral(
 <!DOCTYPE HTML><html><head>

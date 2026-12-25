@@ -12,7 +12,10 @@ static void resetAll() {
   pwr = Pwr();
   for (auto& e : effs) e = Effects();
   fxDefaults(effsX);
+  fxDefaults2(effsX2);
   fire2Defaults(fire2);
+  meteorFx = meteorDefaults();
+  for (auto& m : meteorCfg) m = MeteorCfg();
   colorOrder = ColorOrder();
   sched = Sched();   // расписание и часы
   fakeEpoch() = 0;
@@ -24,6 +27,7 @@ static void resetAll() {
   memset(guardLocked, 0, sizeof(guardLocked));
   memset(guardIp, 0, sizeof(guardIp));
   fakeClientIp() = 0x0A00000A;
+  EEPROM.data.clear();
   memset(xy, 0, sizeof(xy));
   for (auto& l : leds) l = CRGB();
   stripObj = CLEDController();
@@ -50,6 +54,9 @@ static void resetAll() {
   EEcfg = EEManager(cfg);
   EEeff = EEManager(effs);
   EEfx = EEManager(effsX);
+  EEfx2 = EEManager(effsX2);
+  EEmeteor = EEManager(meteorFx);
+  EEmeteorCfg = EEManager(meteorCfg);
   EEsched = EEManager(sched);
   EEguard = EEManager(guard);
   EExy = EEManager(xy);
@@ -59,6 +66,31 @@ static void resetAll() {
   LittleFS.failWrites = false;
   memset(scenes, 0, sizeof(scenes));
   memset(sceneMapN, 0, sizeof(sceneMapN));
+  zonesCfg = ZonesCfg();
+  for (auto& rt : zoneRt) rt = ZoneRuntime();
+  globalRt = ZoneRuntime();
+  zoneHlIdx = -1;
+  EEzones = EEManager(zonesCfg);
+  diagMode = DIAG_OFF;
+  diagPeriodMs = 30;
+  diagOneFrameDone = false;
+  diagWifiOffUntil = 0;
+  segsCfg = SegmentsCfg();
+  EEsegs = EEManager(segsCfg);
+  ledTestMode = LEDTEST_OFF;
+  ledTestTargetType = 0;
+  ledTestA = ledTestB = 0;
+  ledTestColor = LEDTEST_C_WHITE;
+  ledTestBrightPct = 10;
+  ledTestStepMs = 1000;
+  ledTestPaused = false;
+  ledTestLastCmdMs = 0;
+  wiz = WizState();
+  wizBypassA = wizBypassB = -1;
+  wizConfirmA = wizConfirmB = -1;
+  wizConfirmOrder = ORDER_GRB;
+  wizLastCmdMs = 0;
+  WiFi = WiFiClassStub();
   fakeMillis() += 1000;   // чтобы не попасть в "антидребезг" предыдущего теста
 }
 
@@ -383,6 +415,7 @@ TEST(switch_without_favorites_does_not_hang) {
   for (auto& e : effs) e.fav = false;
   for (auto& e : effsX) e.fav = false;
   fire2.e.fav = false;
+  meteorFx.fav = false;
   curEff = 4;
   switchEff();
   CHECK_EQ(curEff, 4);
@@ -396,6 +429,7 @@ TEST(switch_sequential_skips_non_favorites_and_wraps) {
   for (auto& e : effs) e.fav = false;
   for (auto& e : effsX) e.fav = false;
   fire2.e.fav = false;
+  meteorFx.fav = false;
   effs[3].fav = effs[7].fav = true;
   curEff = 0;
   switchEff();
@@ -411,6 +445,7 @@ TEST(switch_random_picks_only_favorites) {
   for (auto& e : effs) e.fav = false;
   for (auto& e : effsX) e.fav = false;
   fire2.e.fav = false;
+  meteorFx.fav = false;
   effs[4].fav = effs[15].fav = true;
   cfg.rndCh = 1;
   bool saw4 = false, saw15 = false;
@@ -428,6 +463,7 @@ TEST(switch_includes_new_effects_only_when_favorite) {
   for (auto& e : effs) e.fav = false;
   for (auto& e : effsX) e.fav = false;   // (по умолчанию новые эффекты избранные, здесь проверяем флажок)
   fire2.e.fav = false;
+  meteorFx.fav = false;
   effs[3].fav = true;
   for (int i = 0; i < 40; i++) {
     switchEff();
@@ -640,6 +676,28 @@ TEST(new_effects_survive_zero_size_map_and_extreme_settings) {
   CHECK(true);   // главное - без деления на ноль и выхода за массивы (ASan/UBSan)
 }
 
+// Без калибровки (все xy совпадают - типично для новой установки) карта вырождена: без запасного порядка
+// по положению в ленте «Бегущие огни» светили бы синхронно всей лентой разом (жалоба владельца на плате:
+// «просто блимає все»). fxPos подставляет вместо вырожденных координат порядковый номер в диапазоне.
+TEST(fire_effects_without_calibration_move_along_the_strip_instead_of_blinking_in_sync) {
+  resetAll();
+  cfg.ledAm = 100;
+  for (int i = 0; i < 100; i++) xy[i][0] = xy[i][1] = 77;   // все в одной точке - калибровки нет
+  recalcBounds();
+  CHECK(mm.w == 0 && mm.h == 0);
+  effsX[1].scale = 64;   // значение по умолчанию у «Бегущих огней»
+  effsX[1].speed = 160;
+  bool sawLit = false, sawDark = false;
+  for (int f = 0; f < 10; f++) {
+    runEffect(NEW0 + FX_CHASE);
+    for (int i = 0; i < 100; i++) {
+      if (leds[i].r || leds[i].g || leds[i].b) sawLit = true;
+      else sawDark = true;
+    }
+  }
+  CHECK(sawLit && sawDark);   // есть и горящие, и тёмные светодиоды - не вся лента разом
+}
+
 TEST(fire_is_hotter_at_the_bottom_than_at_the_top) {
   resetAll();
   lineUp(300);
@@ -708,9 +766,9 @@ TEST(fire2_sparks_appear_only_above_the_base_and_only_when_enabled) {
     for (uint16_t ph = 0; ph < 4000; ph += 16) {   // искры меняются раз в 16 единиц фазы
       for (int i = a; i < b; i++) {
         fire2.sparks = 255;
-        CRGB with = fxColor(FX_FIRE2, i, 50, ph);
+        CRGB with = fxColor(FX_FIRE2, i, 50, ph, 0, 300);
         fire2.sparks = 0;
-        CRGB without = fxColor(FX_FIRE2, i, 50, ph);
+        CRGB without = fxColor(FX_FIRE2, i, 50, ph, 0, 300);
         n += !(with == without);
       }
     }
@@ -728,8 +786,9 @@ TEST(fire2_shape_darkens_the_edges_and_flicker_changes_the_picture) {
   fire2.sparks = 0;
   fire2.flicker = 0;
   fire2.shape = 0;
-  for (int f = 0; f < 5; f++) runEffect(FIRE2_EFF);
+  for (int f = 0; f < 30; f++) runEffect(FIRE2_EFF);   // 30 кадров - переход с чёрного (fadeCount=25) гарантированно завершён
   int edgeFlat = sumRgb(0, 6) + sumRgb(35, 41), mid = sumRgb(17, 24);
+  globalRt.countP = 0;   // та же фаза шума, что и у замера без формы (эффект не меняется - fadeCount/prevEffect не трогаем)
   fire2.shape = 255;
   for (int f = 0; f < 5; f++) runEffect(FIRE2_EFF);
   int edgeShaped = sumRgb(0, 6) + sumRgb(35, 41);
@@ -862,5 +921,10 @@ TEST(new_effect_cross_fade_from_old_effect) {
 #include "test_vcalib_cases.h"
 #include "test_ota_cases.h"
 #include "test_guard_cases.h"
+#include "test_zones_cases.h"
+#include "test_playlist_cases.h"
+#include "test_diag_cases.h"
+#include "test_segments_cases.h"
+#include "test_bugfix_cases.h"
 
 int main() { return runAllTests(); }

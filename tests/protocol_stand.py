@@ -244,7 +244,9 @@ def scenario_lossy(srv, seed, loss):
         c.send([2, 2, v])
     c.pump(20, lambda: not c.queue)
     done = srv.get("curEff")
-    delta = (done - start) % srv.get("count")   # по кругу всех эффектов (число берётся из прошивки)
+    count = srv.get("count")   # по кругу всех эффектов (число берётся из прошивки)
+    # эффекты 29-31 по умолчанию не в избранном, "следующий" их пропускает
+    delta = sum(1 for k in range(1, (done - start) % count + 1) if (start + k) % count not in range(29, 32))
     msg = "seed %d, loss %d%%: next-effect executed %d of 6, dropped by client %d" % (seed, int(loss * 100), delta, c.dropped)
     check(delta <= 6, msg + " (never more than sent)")
     if c.dropped == 0:
