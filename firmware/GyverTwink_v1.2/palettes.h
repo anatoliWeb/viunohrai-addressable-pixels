@@ -23,38 +23,13 @@ DEFINE_GRADIENT_PALETTE( Sunset_Real_gp ) {
   255,   0,  0, 160
 };
 
-DEFINE_GRADIENT_PALETTE( dkbluered_gp ) {
-  0,   1,  0,  4,
-  8,   1,  0, 13,
-  17,   1,  0, 29,
-  25,   1,  0, 52,
-  33,   1,  0, 83,
-  42,   1,  0, 123,
-  51,   1,  0, 174,
-  59,   1,  0, 235,
-  68,   1,  2, 255,
-  76,   4, 17, 255,
-  84,  16, 45, 255,
-  93,  37, 82, 255,
-  102,  69, 127, 255,
-  110, 120, 168, 255,
-  119, 182, 217, 255,
-  127, 255, 255, 255,
-  135, 255, 217, 184,
-  144, 255, 168, 123,
-  153, 255, 127, 73,
-  161, 255, 82, 40,
-  170, 255, 45, 18,
-  178, 255, 17,  5,
-  186, 255,  2,  1,
-  195, 234,  0,  1,
-  204, 171,  0,  1,
-  212, 120,  0,  1,
-  221,  79,  0,  1,
-  229,  48,  0,  1,
-  237,  26,  0,  1,
-  246,  12,  0,  1,
-  255,   4,  0,  1
+// жовто-блакитний прапор: різкий перехід посередині, щоб кольори не змішувалися в зелений;
+// жовтий з меншим зеленим, бо на WS2812 чистий #ffd700 виглядає салатовим
+DEFINE_GRADIENT_PALETTE( ukraine_gp ) {
+  0,     0,  60, 255,
+  112,   0,  60, 255,
+  144, 255, 170,   0,
+  255, 255, 170,   0
 };
 DEFINE_GRADIENT_PALETTE( Optimus_Prime_gp ) {
   0,   5, 16, 18,
@@ -263,7 +238,7 @@ CRGBPalette16 paletteArr[] = {
   OceanColors_p,
   ForestColors_p,
   Sunset_Real_gp,
-  dkbluered_gp,
+  ukraine_gp,
   Optimus_Prime_gp,
   warmGrad_gp,
   coldGrad_gp,
@@ -283,7 +258,7 @@ CRGBPalette16 paletteArr[] = {
   RainbowColors_p,
   RainbowStripeColors_p,
   Sunset_Real_gp,
-  dkbluered_gp,
+  ukraine_gp,
   warmGrad_gp,
   coldGrad_gp,
   hotGrad_gp,
