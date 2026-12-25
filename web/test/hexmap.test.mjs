@@ -58,21 +58,21 @@ test('светодиоды повторного прохода (сдвиг 1 м�
 test('чужие и повреждённые файлы отклоняются с понятным сообщением', () => {
   const bad = [
     ['не json', '{{{', /JSON/],
-    ['массив', '[]', /JSON-объект/],
+    ['массив', '[]', /JSON-об’єкт/],
     ['нет метки формата', JSON.stringify({ leds: [[1, 2]], led_count: 1 }), /gyvertwink_map/],
-    ['другая версия', make({ gyvertwink_map: 2 }), /Версия формата 2/],
-    ['версия строкой', make({ gyvertwink_map: '1' }), /Версия формата 1/],
-    ['не миллиметры', make({ unit: 'cm' }), /миллиметр/],
-    ['нет leds', make({ leds: undefined, led_count: 0 }), /нет светодиодов/],
-    ['пустой leds', make({ leds: [], led_count: 0 }), /нет светодиодов/],
+    ['другая версия', make({ gyvertwink_map: 2 }), /Версія формату 2/],
+    ['версия строкой', make({ gyvertwink_map: '1' }), /Версія формату 1/],
+    ['не миллиметры', make({ unit: 'cm' }), /міліметр/],
+    ['нет leds', make({ leds: undefined, led_count: 0 }), /немає світлодіодів/],
+    ['пустой leds', make({ leds: [], led_count: 0 }), /немає світлодіодів/],
     ['led_count не совпадает', make({ led_count: 377 }), /led_count/],
     ['led_count не число', make({ led_count: '378' }), /led_count/],
-    ['точка не пара', make({ leds: [[1, 2, 3]], led_count: 1 }), /Светодиод 1/],
-    ['точка с NaN', make({ leds: [[1, null]], led_count: 1 }), /Светодиод 1/],
-    ['точка строкой', make({ leds: [['1', '2']], led_count: 1 }), /Светодиод 1/],
+    ['точка не пара', make({ leds: [[1, 2, 3]], led_count: 1 }), /Світлодіод 1/],
+    ['точка с NaN', make({ leds: [[1, null]], led_count: 1 }), /Світлодіод 1/],
+    ['точка строкой', make({ leds: [['1', '2']], led_count: 1 }), /Світлодіод 1/],
     ['outline не список', make({ outline: {} }), /outline/],
-    ['отрезок из трёх чисел', make({ outline: [[1, 2, 3]] }), /Отрезок контура 1/],
-    ['отрезок с текстом', make({ outline: [[1, 2, 3, 'x']] }), /Отрезок контура 1/],
+    ['отрезок из трёх чисел', make({ outline: [[1, 2, 3]] }), /Відрізок контуру 1/],
+    ['отрезок с текстом', make({ outline: [[1, 2, 3, 'x']] }), /Відрізок контуру 1/],
   ];
   for (const [name, text, re] of bad) {
     const r = hm.parseHexMap(text, 1000);
@@ -83,9 +83,9 @@ test('чужие и повреждённые файлы отклоняются �
 
 test('больше предела прошивки и гигантский файл', () => {
   const r = hm.parseHexMap(exampleText, 300);
-  assert.match(r.error, /378.*предел прошивки 300/);
+  assert.match(r.error, /378.*межа прошивки 300/);
   const many = Array.from({ length: 6000 }, (_, i) => [i, 0]);
-  assert.match(hm.parseHexMap(JSON.stringify({ gyvertwink_map: 1, unit: 'mm', led_count: 6000, leds: many })).error, /Слишком много/);
+  assert.match(hm.parseHexMap(JSON.stringify({ gyvertwink_map: 1, unit: 'mm', led_count: 6000, leds: many })).error, /Забагато/);
 });
 
 test('необязательные поля: без контура и без названия', () => {
@@ -114,7 +114,7 @@ test('очень крупная схема: предупреждение о сл
   leds.push([5000, 0]);
   const L = hm.layoutHexMap(hm.parseHexMap(JSON.stringify({ gyvertwink_map: 1, unit: 'mm', led_count: 21, leds })).map);
   assert.equal(L.warnings.length, 1);
-  assert.match(L.warnings[0], /слипаться/);
+  assert.match(L.warnings[0], /злипатися/);
 });
 
 test('отрицательные и дробные координаты сдвигаются в поле без искажения', () => {

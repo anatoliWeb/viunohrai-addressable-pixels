@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="uk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,177 +11,157 @@
 <body>
 <div id="login" hidden role="dialog" aria-modal="true" aria-labelledby="loginTitle">
   <div class="card">
-    <h2 id="loginTitle">Нужен токен доступа</h2>
-    <p>Управление этой гирляндой защищено токеном. Введи его (его задают на вкладке «Прошивка»).</p>
+    <h2 id="loginTitle">Потрібен токен доступу</h2>
+    <p>Керування цією гірляндою захищене токеном. Введи його (токен задають на вкладці «Прошивка»).</p>
     <input id="loginToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" aria-label="Токен">
-    <div class="row"><button id="loginGo" class="btn">Войти</button></div>
+    <div class="row"><button id="loginGo" class="btn">Увійти</button></div>
     <p class="hint" id="loginMsg"></p>
   </div>
 </div>
 <header>
   <h1>GyverTwink</h1>
-  <span id="conn">нет связи</span>
-  <button id="appSwitch" type="button" hidden>Сменить гирлянду</button>
+  <span id="conn">немає зв’язку</span>
+  <button id="appSwitch" type="button" hidden>Змінити гірлянду</button>
 </header>
-<nav id="tabs" role="tablist" aria-label="Разделы">
-  <button role="tab" aria-controls="tab-control" aria-selected="true" data-tab="control" class="active">Управление</button>
-  <button role="tab" aria-controls="tab-effects" aria-selected="false" data-tab="effects">Эффекты</button>
-  <button role="tab" aria-controls="tab-scenes" aria-selected="false" data-tab="scenes">Сцены</button>
-  <button role="tab" aria-controls="tab-sched" aria-selected="false" data-tab="sched">Расписание</button>
-  <button role="tab" aria-controls="tab-vcalib" aria-selected="false" data-tab="vcalib">Калибровка</button>
-  <button role="tab" aria-controls="tab-coords" aria-selected="false" data-tab="coords">Координаты</button>
-  <button role="tab" aria-controls="tab-zones" aria-selected="false" data-tab="zones">Зоны</button>
-  <button role="tab" aria-controls="tab-strip" aria-selected="false" data-tab="strip">Участки</button>
-  <button role="tab" aria-controls="tab-ota" aria-selected="false" data-tab="ota">Прошивка</button>
+<nav id="tabs" role="tablist" aria-label="Розділи">
+  <button role="tab" aria-controls="tab-control" aria-selected="true" data-tab="control" class="active">Керування</button>
+  <button role="tab" aria-controls="tab-effects" aria-selected="false" data-tab="effects">Ефекти</button>
+  <button role="tab" aria-controls="tab-sched" aria-selected="false" data-tab="sched">Розклад</button>
+  <button id="moreBtn" type="button" aria-expanded="false" aria-controls="moreTabs">Ще</button>
+  <div id="moreTabs" hidden>
+    <button role="tab" aria-controls="tab-scenes" aria-selected="false" data-tab="scenes">Сцени</button>
+    <button role="tab" aria-controls="tab-zones" aria-selected="false" data-tab="zones">Зони</button>
+    <button role="tab" aria-controls="tab-strip" aria-selected="false" data-tab="strip">Ділянки</button>
+    <button role="tab" aria-controls="tab-device" aria-selected="false" data-tab="device">Стрічка</button>
+    <button role="tab" aria-controls="tab-vcalib" aria-selected="false" data-tab="vcalib">Калібрування</button>
+    <button role="tab" aria-controls="tab-coords" aria-selected="false" data-tab="coords">Координати</button>
+    <button role="tab" aria-controls="tab-ota" aria-selected="false" data-tab="ota">Прошивка</button>
+  </div>
 </nav>
 <main>
   <div class="card" id="testBanner" hidden role="status">
     <p id="testBannerText"></p>
-    <button id="testBannerStop" type="button" class="btn block">Остановить и вернуть эффекты</button>
+    <button id="testBannerStop" type="button" class="btn block">Зупинити й повернути ефекти</button>
   </div>
   <section class="tab active" id="tab-control" role="tabpanel">
     <div class="card">
-      <button id="power" class="btn off">Выключено</button>
+      <button id="power" class="btn off">Вимкнено</button>
     </div>
     <div class="card">
-      <h2>Яркость и эффекты</h2>
-      <div class="row"><label for="bright">Яркость</label><input id="bright" type="range" min="0" max="255"><span class="val" id="bright-val"></span></div>
-      <div class="row"><label>Сейчас: <span id="cur"></span></label><button id="next" class="btn secondary">Следующий</button></div>
-      <div class="row"><label for="auto">Автосмена эффектов</label><input id="auto" type="checkbox"></div>
-      <div class="row"><label for="rnd">Случайный порядок</label><input id="rnd" type="checkbox"></div>
-      <div class="row"><label for="period">Период смены, мин</label><input id="period" type="range" min="1" max="10"><span class="val" id="period-val"></span></div>
+      <h2>Яскравість та ефекти</h2>
+      <div class="row"><label for="bright">Яскравість</label><input id="bright" type="range" min="0" max="255"><span class="val" id="bright-val"></span></div>
+      <div class="row"><label>Зараз: <span id="cur"></span></label><button id="next" class="btn secondary">Наступний</button></div>
+      <div class="row"><label for="auto">Автозміна ефектів</label><input id="auto" type="checkbox"></div>
+      <div class="row"><label for="rnd">Випадковий порядок</label><input id="rnd" type="checkbox"></div>
+      <div class="row"><label for="period">Період зміни, хв</label><input id="period" type="range" min="1" max="10"><span class="val" id="period-val"></span></div>
     </div>
     <div class="card">
-      <h2>Таймер выключения</h2>
-      <div class="row"><label for="offOn">Выключить через</label><input id="offOn" type="checkbox"></div>
-      <div class="row"><label for="offMin">Минут</label><input id="offMin" type="number" min="1" max="250" inputmode="numeric"></div>
-    </div>
-    <div class="card">
-      <h2>Лента</h2>
-      <div class="row"><label for="ledAm">Количество светодиодов</label><input id="ledAm" type="number" min="1" inputmode="numeric"></div>
-      <div class="row"><label for="maxMa">Лимит тока, мА</label><input id="maxMa" type="number" min="0" max="25500" step="100" inputmode="numeric"></div>
-      <p class="hint">Лимит 0 — без ограничения. Ставь около 80% от тока блока питания.</p>
-      <div class="row"><label for="colorOrder">Порядок цветов ленты</label>
-        <select id="colorOrder">
-          <option value="0">RGB</option><option value="1">RBG</option><option value="2">GRB</option>
-          <option value="3">GBR</option><option value="4">BRG</option><option value="5">BGR</option>
-        </select></div>
-      <p class="hint">Это общий порядок: он действует на светодиоды вне участков вкладки «Участки».</p>
-      <p class="hint">Если цвета перепутаны (например, красный верный, а зелёный и синий поменялись местами), выбери другой порядок. Проверка: на вкладке «Эффекты» включи «Огонь v2», выбери уровень 6 и по очереди двигай ползунки красного, зелёного и синего: каждый должен давать свой цвет. У многих 12-вольтовых лент порядок BRG. Настройка относится к ленте и в сцены не входит.</p>
-    </div>
-    <div class="card">
-      <h2>Диагностика</h2>
-      <div class="row"><label for="diagAuto">Автообновление</label><input id="diagAuto" type="checkbox" checked></div>
-      <div class="row"><label>Прошивка</label><span class="val" id="diagFw"></span></div>
-      <div class="row"><label>Свободно RAM</label><span class="val" id="diagHeap"></span></div>
-      <div class="row"><label>Светодиодов</label><span class="val" id="diagLed"></span></div>
-      <div class="row"><label>Текущий эффект</label><span class="val" id="diagEff"></span></div>
-      <div class="row"><label>Порядок цветов</label><span class="val" id="diagOrder"></span></div>
-      <div class="row"><label>Показ по зонам</label><span class="val" id="diagZones"></span></div>
-      <p class="hint">Платформа, протокол, FPS, время кадра, пропущенные кадры, время работы и причина перезагрузки на этой прошивке пока не передаются по API — показаны только доступные сейчас показатели.</p>
+      <h2>Таймер вимкнення</h2>
+      <div class="row"><label for="offOn">Вимкнути через</label><input id="offOn" type="checkbox"></div>
+      <div class="row"><label for="offMin">Хвилин</label><input id="offMin" type="number" min="1" max="250" inputmode="numeric"></div>
     </div>
   </section>
 
   <section class="tab" id="tab-effects" role="tabpanel">
-    <div class="card">
-      <h2>Каталог эффектов</h2>
-      <div class="row"><input id="effSearch" type="text" placeholder="Поиск по названию или номеру" autocomplete="off"></div>
-      <div class="row filterrow" id="effFilters">
-        <button type="button" class="chip active" data-filter="all">Все</button>
-        <button type="button" class="chip" data-filter="fav">Избранное</button>
-        <button type="button" class="chip" data-filter="recent">Недавние</button>
+    <div class="card" id="effEditor" hidden>
+      <h2 id="effName"></h2>
+      <div class="row"><label for="effFav">В обраному (бере участь в автозміні)</label><input id="effFav" type="checkbox"></div>
+      <div class="row" id="effScaleRow"><label for="effScale" id="effScale-label">Масштаб</label><input id="effScale" type="range" min="0" max="255"><span class="val" id="effScale-val"></span></div>
+      <div class="row"><label for="effSpeed">Швидкість</label><input id="effSpeed" type="range" min="0" max="255"><span class="val" id="effSpeed-val"></span></div>
+      <div id="meteorBox" hidden>
+        <div class="row"><label for="effInterval">Інтервал, с</label><input id="effInterval" type="range" min="1" max="20"><span class="val" id="effInterval-val"></span></div>
+        <h3>Кольори метеорів</h3>
+        <p class="hint" id="meteorColorsInfo"></p>
+        <div class="row" id="meteorColors"></div>
+        <div class="row"><button id="meteorAdd" type="button" class="btn secondary">Додати колір</button><button id="meteorReset" type="button" class="btn secondary">Веселка</button></div>
       </div>
-      <div class="row"><label for="effCat">Категория</label>
+      <div id="fire2Box" hidden>
+        <div class="row"><label for="effShape">Ковпак</label><input id="effShape" type="range" min="0" max="255"><span class="val" id="effShape-val"></span></div>
+        <div class="row"><label for="effSparks">Іскри</label><input id="effSparks" type="range" min="0" max="255"><span class="val" id="effSparks-val"></span></div>
+        <div class="row"><label for="effFlicker">Тремтіння</label><input id="effFlicker" type="range" min="0" max="255"><span class="val" id="effFlicker-val"></span></div>
+        <h3>Кольори полум’я</h3>
+        <details class="help"><summary>Довідка</summary><p class="hint">Шість рівнів жару від найхолоднішого (1, унизу шкали, зазвичай чорний) до найгарячішого (6). Між рівнями колір переходить плавно. Вибери рівень і рухай повзунки: гірлянда показує результат одразу.</p></details>
+        <div id="fire2Bar" class="fire-bar"></div>
+        <div id="fire2Levels" class="fire-levels"></div>
+        <p class="hint" id="fire2LevelName"></p>
+        <div class="row"><label for="effR">Червоний</label><input id="effR" type="range" min="0" max="255"><span class="val" id="effR-val"></span></div>
+        <div class="row"><label for="effG">Зелений</label><input id="effG" type="range" min="0" max="255"><span class="val" id="effG-val"></span></div>
+        <div class="row"><label for="effB">Синій</label><input id="effB" type="range" min="0" max="255"><span class="val" id="effB-val"></span></div>
+        <div class="row"><button id="fire2Reset" type="button" class="btn secondary">Скинути кольори</button></div>
+      </div>
+      <p class="hint" id="effHint"></p>
+      <details class="help"><summary>Довідка</summary><p class="hint">Вибраний ефект одразу стає поточним (видно в «Зараз» на вкладці «Керування»). Увімкнена автозміна відлічує період заново.</p></details>
+    </div>
+    <div class="card">
+      <h2>Каталог ефектів</h2>
+      <div class="row"><input id="effSearch" type="text" placeholder="Пошук за назвою або номером" autocomplete="off"></div>
+      <div class="row filterrow" id="effFilters">
+        <button type="button" class="chip active" data-filter="all">Усі</button>
+        <button type="button" class="chip" data-filter="fav">Обране</button>
+        <button type="button" class="chip" data-filter="recent">Недавні</button>
+      </div>
+      <div class="row"><label for="effCat">Категорія</label>
         <select id="effCat">
-          <option value="">Все категории</option>
-          <option value="0">Градиент</option>
+          <option value="">Усі категорії</option>
+          <option value="0">Градієнт</option>
           <option value="1">Шум</option>
-          <option value="2">Мерцание</option>
-          <option value="3">Бегущие огни</option>
-          <option value="4">Огонь</option>
-          <option value="5">Волны</option>
-          <option value="6">Дыхание</option>
+          <option value="2">Мерехтіння</option>
+          <option value="3">Бігучі вогні</option>
+          <option value="4">Вогонь</option>
+          <option value="5">Хвилі</option>
+          <option value="6">Дихання</option>
           <option value="7">Комета</option>
         </select></div>
       <p class="hint" id="effListInfo"></p>
       <ul id="effList"></ul>
-      <p class="hint" id="effListEmpty" hidden>Ничего не найдено. Измени поиск или категорию.</p>
-    </div>
-    <div class="card" id="effEditor" hidden>
-      <h2 id="effName"></h2>
-      <div class="row"><label for="effFav">В избранном (участвует в автосмене)</label><input id="effFav" type="checkbox"></div>
-      <div class="row" id="effScaleRow"><label for="effScale" id="effScale-label">Масштаб</label><input id="effScale" type="range" min="0" max="255"><span class="val" id="effScale-val"></span></div>
-      <div class="row"><label for="effSpeed">Скорость</label><input id="effSpeed" type="range" min="0" max="255"><span class="val" id="effSpeed-val"></span></div>
-      <div id="meteorBox" hidden>
-        <div class="row"><label for="effInterval">Интервал, с</label><input id="effInterval" type="range" min="1" max="20"><span class="val" id="effInterval-val"></span></div>
-        <h3>Цвета метеоров</h3>
-        <p class="hint" id="meteorColorsInfo"></p>
-        <div class="row" id="meteorColors"></div>
-        <div class="row"><button id="meteorAdd" type="button" class="btn secondary">Добавить цвет</button><button id="meteorReset" type="button" class="btn secondary">Радуга</button></div>
-      </div>
-      <div id="fire2Box" hidden>
-        <div class="row"><label for="effShape">Колпак</label><input id="effShape" type="range" min="0" max="255"><span class="val" id="effShape-val"></span></div>
-        <div class="row"><label for="effSparks">Искры</label><input id="effSparks" type="range" min="0" max="255"><span class="val" id="effSparks-val"></span></div>
-        <div class="row"><label for="effFlicker">Трепет</label><input id="effFlicker" type="range" min="0" max="255"><span class="val" id="effFlicker-val"></span></div>
-        <h3>Цвета пламени</h3>
-        <p class="hint">Шесть уровней жара от самого холодного (1, внизу шкалы, обычно чёрный) до самого горячего (6). Между уровнями цвет плавно переходит. Выбери уровень и двигай ползунки: гирлянда показывает результат сразу.</p>
-        <div id="fire2Bar" class="fire-bar"></div>
-        <div id="fire2Levels" class="fire-levels"></div>
-        <p class="hint" id="fire2LevelName"></p>
-        <div class="row"><label for="effR">Красный</label><input id="effR" type="range" min="0" max="255"><span class="val" id="effR-val"></span></div>
-        <div class="row"><label for="effG">Зелёный</label><input id="effG" type="range" min="0" max="255"><span class="val" id="effG-val"></span></div>
-        <div class="row"><label for="effB">Синий</label><input id="effB" type="range" min="0" max="255"><span class="val" id="effB-val"></span></div>
-        <div class="row"><button id="fire2Reset" type="button" class="btn secondary">Сбросить цвета</button></div>
-      </div>
-      <p class="hint" id="effHint"></p>
-      <p class="hint">Выбранный эффект сразу становится текущим (видно в «Сейчас» на вкладке «Управление»). Автосмена, если включена, отсчитывает период заново.</p>
+      <p class="hint" id="effListEmpty" hidden>Нічого не знайдено. Зміни пошук або категорію.</p>
     </div>
   </section>
 
   <section class="tab" id="tab-scenes" role="tabpanel">
     <div class="card">
-      <h2>Сохранить текущие настройки</h2>
+      <h2>Зберегти поточні налаштування</h2>
       <div class="row">
-        <input id="sceneName" type="text" placeholder="Название сцены" autocomplete="off">
-        <button id="sceneSave" class="btn">Сохранить</button>
+        <input id="sceneName" type="text" placeholder="Назва сцени" autocomplete="off">
+        <button id="sceneSave" class="btn">Зберегти</button>
       </div>
-      <div class="row"><label for="sceneMap">Сохранить схему светодиодов (число и координаты)</label><input id="sceneMap" type="checkbox" checked></div>
-      <p class="hint">Название — до 16 байт (8 русских букв). В сцену входят яркость, автосмена, случайный порядок, период, текущий эффект, настройки всех эффектов (в том числе «Огня v2») и, если отмечено, схема светодиодов: число светодиодов и их координаты (применение сцены вернёт и их). Питание, лимит тока и порядок цветов ленты не сохраняются.</p>
+      <div class="row"><label for="sceneMap">Зберегти схему світлодіодів (кількість і координати)</label><input id="sceneMap" type="checkbox" checked></div>
+      <details class="help"><summary>Довідка</summary><p class="hint">Назва — до 16 байт (8 кириличних літер). У сцену входять яскравість, автозміна, випадковий порядок, період, поточний ефект, налаштування всіх ефектів (зокрема «Вогню v2») і, якщо позначено, схема світлодіодів: кількість світлодіодів та їхні координати (застосування сцени поверне і їх). Живлення, ліміт струму й порядок кольорів стрічки не зберігаються.</p></details>
     </div>
     <div class="card">
-      <h2>Мои сцены</h2>
+      <h2>Мої сцени</h2>
       <ul id="sceneList"></ul>
-      <p id="sceneEmpty" class="hint">Пока нет сохранённых сцен.</p>
+      <p id="sceneEmpty" class="hint">Збережених сцен поки немає.</p>
     </div>
   </section>
 
   <section class="tab" id="tab-sched" role="tabpanel">
     <div class="card">
-      <h2>Часы гирлянды</h2>
+      <h2>Годинник гірлянди</h2>
       <p id="sClock">—</p>
-      <button id="sSync" class="btn secondary block">Взять время и часовой пояс с этого устройства</button>
-      <p class="hint">С домашним WiFi, у которого есть интернет, время приходит само (NTP). В режиме точки доступа интернета нет: время задаёт эта страница, а после перезагрузки гирлянды оно пропадает (страница передаст его снова, когда ты её откроешь).</p>
+      <button id="sSync" class="btn secondary block">Взяти час і часовий пояс із цього пристрою</button>
+      <details class="help"><summary>Довідка</summary><p class="hint">Через домашній WiFi з інтернетом час надходить сам (NTP). У режимі точки доступу інтернету немає: час задає ця сторінка, а після перезавантаження гірлянди він зникає (сторінка передасть його знову, коли ти її відкриєш).</p></details>
     </div>
     <div class="card">
-      <h2>Расписание</h2>
-      <div class="row"><label for="sEn">Включить расписание</label><input id="sEn" type="checkbox"></div>
-      <div class="row"><label for="sTz">Часовой пояс, часов от UTC</label><input id="sTz" type="number" min="-12" max="14" step="0.25" inputmode="decimal"></div>
-      <div class="row dayrow"><label>Дни недели</label>
-        <span id="sDays"><label><input type="checkbox" data-day="0">Пн</label><label><input type="checkbox" data-day="1">Вт</label><label><input type="checkbox" data-day="2">Ср</label><label><input type="checkbox" data-day="3">Чт</label><label><input type="checkbox" data-day="4">Пт</label><label><input type="checkbox" data-day="5">Сб</label><label><input type="checkbox" data-day="6">Вс</label></span>
+      <h2>Розклад</h2>
+      <div class="row"><label for="sEn">Увімкнути розклад</label><input id="sEn" type="checkbox"></div>
+      <div class="row"><label for="sTz">Часовий пояс, годин від UTC</label><input id="sTz" type="number" min="-12" max="14" step="0.25" inputmode="decimal"></div>
+      <div class="row dayrow"><label>Дні тижня</label>
+        <span id="sDays"><label><input type="checkbox" data-day="0">Пн</label><label><input type="checkbox" data-day="1">Вт</label><label><input type="checkbox" data-day="2">Ср</label><label><input type="checkbox" data-day="3">Чт</label><label><input type="checkbox" data-day="4">Пт</label><label><input type="checkbox" data-day="5">Сб</label><label><input type="checkbox" data-day="6">Нд</label></span>
       </div>
-      <div class="row"><label for="sOnT">Включать</label>
-        <select id="sOnT"><option value="0">в заданное время</option><option value="1">на закате</option><option value="2">на рассвете</option></select></div>
-      <div class="row"><label for="sOnTime" id="sOnLabel">Время включения</label><input id="sOnTime" type="time"><input id="sOnOff" type="number" min="-240" max="240" step="5" inputmode="numeric"></div>
-      <div class="row"><label for="sOffT">Выключать</label>
-        <select id="sOffT"><option value="0">в заданное время</option><option value="1">на закате</option><option value="2">на рассвете</option></select></div>
-      <div class="row"><label for="sOffTime" id="sOffLabel">Время выключения</label><input id="sOffTime" type="time"><input id="sOffOff" type="number" min="-240" max="240" step="5" inputmode="numeric"></div>
+      <div class="row"><label for="sOnT">Вмикати</label>
+        <select id="sOnT"><option value="0">у заданий час</option><option value="1">на заході сонця</option><option value="2">на світанку</option></select></div>
+      <div class="row"><label for="sOnTime" id="sOnLabel">Час увімкнення</label><input id="sOnTime" type="time"><input id="sOnOff" type="number" min="-240" max="240" step="5" inputmode="numeric"></div>
+      <div class="row"><label for="sOffT">Вимикати</label>
+        <select id="sOffT"><option value="0">у заданий час</option><option value="1">на заході сонця</option><option value="2">на світанку</option></select></div>
+      <div class="row"><label for="sOffTime" id="sOffLabel">Час вимкнення</label><input id="sOffTime" type="time"><input id="sOffOff" type="number" min="-240" max="240" step="5" inputmode="numeric"></div>
       <div id="sGeo">
-        <div class="row"><label for="sLat">Широта, градусов (север +)</label><input id="sLat" type="number" min="-90" max="90" step="0.01" inputmode="decimal"></div>
-        <div class="row"><label for="sLon">Долгота, градусов (восток +)</label><input id="sLon" type="number" min="-180" max="180" step="0.01" inputmode="decimal"></div>
-        <p class="hint">Рассвет и закат считаются по координатам. Возьми их в картах для своего города, например Москва: 55,75 и 37,62.</p>
+        <div class="row"><label for="sLat">Широта, градусів (північ +)</label><input id="sLat" type="number" min="-90" max="90" step="0.01" inputmode="decimal"></div>
+        <div class="row"><label for="sLon">Довгота, градусів (схід +)</label><input id="sLon" type="number" min="-180" max="180" step="0.01" inputmode="decimal"></div>
+        <details class="help"><summary>Довідка</summary><p class="hint">Світанок і захід сонця обчислюються за координатами. Візьми їх на картах для свого міста, наприклад Київ: 50,45 і 30,52.</p></details>
       </div>
       <p class="hint" id="sToday"></p>
-      <p class="hint">Событие срабатывает один раз в свою минуту, а не удерживает состояние: если включить или выключить вручную, так и останется до следующего события. Часовой пояс постоянный: при переходе на летнее время смени его вручную.</p>
+      <details class="help"><summary>Довідка</summary><p class="hint">Подія спрацьовує один раз у свою хвилину й не утримує стан: увімкнене чи вимкнене вручну так і лишиться до наступної події. Часовий пояс сталий: під час переходу на літній час зміни його вручну.</p></details>
     </div>
   </section>
 
@@ -189,290 +169,317 @@
     <div class="card" id="liveCard" hidden>
       <h2>Камера телефона</h2>
       <ol class="steps">
-        <li>Закрепи телефон неподвижно так, чтобы вся гирлянда была в кадре. В комнате должно быть темно.</li>
-        <li>Нажми «Включить камеру», разреши доступ и проверь кадр: гирлянда должна быть видна целиком.</li>
-        <li>Нажми «Снять и разобрать». Серия идёт сама, камера снимает её; не двигай телефон до результата.</li>
+        <li>Закріпи телефон нерухомо так, щоб уся гірлянда була в кадрі. У кімнаті має бути темно.</li>
+        <li>Натисни «Увімкнути камеру», дозволь доступ і перевір кадр: гірлянду має бути видно повністю.</li>
+        <li>Натисни «Зняти й розібрати». Серія йде сама, камера її знімає; не рухай телефон до результату.</li>
       </ol>
       <canvas id="lvCanvas" width="240" height="320" hidden></canvas>
       <div class="row btnrow">
-        <button id="lvCam" class="btn secondary">Включить камеру</button>
-        <button id="lvStart" class="btn" disabled>Снять и разобрать</button>
-        <button id="lvCancel" class="btn secondary" hidden>Отмена</button>
+        <button id="lvCam" class="btn secondary">Увімкнути камеру</button>
+        <button id="lvStart" class="btn" disabled>Зняти й розібрати</button>
+        <button id="lvCancel" class="btn secondary" hidden>Скасувати</button>
       </div>
       <p class="hint" id="lvStatus"></p>
       <div class="bar"><div id="lvBar"></div></div>
-      <p class="hint">Шаг серии берётся из поля «Шаг» ниже. Если светодиоды не находятся, увеличь шаг или сделай темнее. Запись без камеры (видео из файла) тоже работает: ниже.</p>
+      <details class="help"><summary>Довідка</summary><p class="hint">Крок серії береться з поля «Крок» нижче. Якщо світлодіоди не знаходяться, збільш крок або зроби темніше. Запис без камери (відео з файлу) теж працює: нижче.</p></details>
     </div>
     <div class="card">
-      <h2>1. Запусти серию</h2>
+      <h2>1. Запусти серію</h2>
       <ol class="steps">
-        <li>Закрепи телефон неподвижно так, чтобы вся гирлянда была в кадре. В комнате должно быть темно.</li>
-        <li>Нажми «Запустить серию». До её начала будет время, чтобы включить запись видео в камере (подойдёт и другое устройство).</li>
-        <li>Дождись конца серии и останови запись. Видео должно начаться до первой вспышки.</li>
+        <li>Закріпи телефон нерухомо так, щоб уся гірлянда була в кадрі. У кімнаті має бути темно.</li>
+        <li>Натисни «Запустити серію». До її початку буде час увімкнути запис відео в камері (підійде й інший пристрій).</li>
+        <li>Дочекайся кінця серії та зупини запис. Відео має починатися до першого спалаху.</li>
       </ol>
-      <div class="row"><label for="vDelay">Пауза до начала, с</label><input id="vDelay" type="number" min="0" max="120" value="12" inputmode="numeric"></div>
-      <div class="row"><label for="vStep">Шаг, мс на светодиод</label><input id="vStep" type="number" min="60" max="1000" value="120" inputmode="numeric"></div>
+      <div class="row"><label for="vDelay">Пауза до початку, с</label><input id="vDelay" type="number" min="0" max="120" value="12" inputmode="numeric"></div>
+      <div class="row"><label for="vStep">Крок, мс на світлодіод</label><input id="vStep" type="number" min="60" max="1000" value="120" inputmode="numeric"></div>
       <p class="hint" id="vEstimate"></p>
       <div class="row">
-        <button id="vStart" class="btn">Запустить серию</button>
-        <button id="vStop" class="btn secondary" disabled>Остановить</button>
+        <button id="vStart" class="btn">Запустити серію</button>
+        <button id="vStop" class="btn secondary" disabled>Зупинити</button>
       </div>
       <p class="hint" id="vStatus"></p>
       <div class="bar"><div id="vBar"></div></div>
     </div>
     <div class="card">
-      <h2>2. Выбери видео</h2>
+      <h2>2. Вибери відео</h2>
       <input id="vFile" type="file" accept="video/*">
       <div class="row">
-        <button id="vAnalyze" class="btn" disabled>Разобрать видео</button>
-        <button id="vCancel" class="btn secondary" hidden>Отмена</button>
+        <button id="vAnalyze" class="btn" disabled>Розібрати відео</button>
+        <button id="vCancel" class="btn secondary" hidden>Скасувати</button>
       </div>
       <div class="bar"><div id="vBar2"></div></div>
       <p class="hint" id="vResult"></p>
-      <p class="hint">Разбор идёт в браузере и занимает от десятков секунд до пары минут (видео перематывается по кадрам). Результат откроется на вкладке «Координаты»: проверь точки и сохрани.</p>
+      <details class="help"><summary>Довідка</summary><p class="hint">Розбір іде в браузері й триває від кількох десятків секунд до двох-трьох хвилин (відео перемотується по кадрах). Результат відкриється на вкладці «Координати»: перевір точки й збережи.</p></details>
     </div>
   </section>
 
   <section class="tab" id="tab-zones" role="tabpanel">
     <div class="card">
-      <h2>Режим показа</h2>
-      <div class="row"><label for="zMode">Независимые зоны</label><input id="zMode" type="checkbox"></div>
-      <p class="hint">Выключено («Общий») — один эффект на всю ленту, как на вкладке «Эффекты». Включено («Зоны») — каждая зона ниже показывает свой эффект независимо. Переключение не стирает настройки ни общего режима, ни зон.</p>
+      <h2>Режим показу</h2>
+      <div class="row"><label for="zMode">Незалежні зони</label><input id="zMode" type="checkbox"></div>
+      <details class="help"><summary>Довідка</summary><p class="hint">Вимкнено («Спільний») — один ефект на всю стрічку, як на вкладці «Ефекти». Увімкнено («Зони») — кожна зона нижче показує свій ефект незалежно. Перемикання не стирає налаштувань ні спільного режиму, ні зон.</p></details>
     </div>
     <div class="card">
-      <h2>Диапазоны на ленте</h2>
+      <h2>Діапазони на стрічці</h2>
       <div id="zMap" class="zmap"></div>
       <p class="hint" id="zMapInfo"></p>
     </div>
     <div class="card">
-      <h2>Зоны</h2>
+      <h2>Зони</h2>
       <ul id="zoneList"></ul>
-      <p id="zoneEmpty" class="hint">Зон пока нет: вся лента показывает общий эффект.</p>
+      <p id="zoneEmpty" class="hint">Зон поки немає: вся стрічка показує спільний ефект.</p>
       <div class="row btnrow">
-        <button id="zAdd" class="btn secondary">+ Новая зона</button>
-        <button id="zPreset" class="btn secondary">Применить «Ёлка 450»</button>
+        <button id="zAdd" class="btn secondary">+ Нова зона</button>
+        <button id="zPreset" class="btn secondary">Застосувати «Ялинка 450»</button>
       </div>
-      <p class="hint">Пресет «Ёлка 450» создаёт две зоны: «Ёлка» (светодиоды 1–400) и «Звезда» (401–450); нужно ровно 450 светодиодов на вкладке «Управление».</p>
+      <details class="help"><summary>Довідка</summary><p class="hint">Пресет «Ялинка 450» створює дві зони: «Ялинка» (світлодіоди 1–400) і «Зірка» (401–450); на вкладці «Стрічка» має бути рівно 450 світлодіодів.</p></details>
     </div>
     <div class="card" id="zoneEditor" hidden>
       <h2 id="zoneEditorTitle">Зона</h2>
-      <div class="row"><label for="zName">Название</label><input id="zName" type="text" maxlength="15" autocomplete="off"></div>
-      <div class="row"><label for="zStart">Первый светодиод</label><input id="zStart" type="number" min="1" inputmode="numeric"></div>
-      <div class="row"><label for="zEnd">Последний светодиод</label><input id="zEnd" type="number" min="1" inputmode="numeric"></div>
-      <div class="row"><label for="zEn">Включена</label><input id="zEn" type="checkbox" checked></div>
-      <div class="row"><label for="zEff">Эффект</label><select id="zEff"></select></div>
-      <div class="row"><label for="zBright">Яркость</label><input id="zBright" type="range" min="0" max="255"><span class="val" id="zBright-val"></span></div>
-      <div class="row"><label for="zSpeed">Скорость</label><input id="zSpeed" type="range" min="0" max="255"><span class="val" id="zSpeed-val"></span></div>
+      <div class="row"><label for="zName">Назва</label><input id="zName" type="text" maxlength="15" autocomplete="off"></div>
+      <div class="row"><label for="zStart">Перший світлодіод</label><input id="zStart" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="zEnd">Останній світлодіод</label><input id="zEnd" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="zEn">Увімкнена</label><input id="zEn" type="checkbox" checked></div>
+      <div class="row"><label for="zEff">Ефект</label><select id="zEff"></select></div>
+      <div class="row"><label for="zBright">Яскравість</label><input id="zBright" type="range" min="0" max="255"><span class="val" id="zBright-val"></span></div>
+      <div class="row"><label for="zSpeed">Швидкість</label><input id="zSpeed" type="range" min="0" max="255"><span class="val" id="zSpeed-val"></span></div>
       <div class="row" id="zScaleRow"><label for="zScale" id="zScale-label">Масштаб</label><input id="zScale" type="range" min="0" max="255"><span class="val" id="zScale-val"></span></div>
-      <div class="row"><label for="zRev">Обратное направление</label><input id="zRev" type="checkbox"></div>
-      <div class="row" id="zUseColorRow"><label for="zUseColor">Свой цвет вместо палитры</label><input id="zUseColor" type="checkbox"></div>
+      <div class="row"><label for="zRev">Зворотний напрямок</label><input id="zRev" type="checkbox"></div>
+      <div class="row" id="zUseColorRow"><label for="zUseColor">Свій колір замість палітри</label><input id="zUseColor" type="checkbox"></div>
       <div id="zColorBox">
-        <div class="row"><label for="zR">Красный</label><input id="zR" type="range" min="0" max="255"><span class="val" id="zR-val"></span></div>
-        <div class="row"><label for="zG">Зелёный</label><input id="zG" type="range" min="0" max="255"><span class="val" id="zG-val"></span></div>
-        <div class="row"><label for="zB">Синий</label><input id="zB" type="range" min="0" max="255"><span class="val" id="zB-val"></span></div>
+        <div class="row"><label for="zR">Червоний</label><input id="zR" type="range" min="0" max="255"><span class="val" id="zR-val"></span></div>
+        <div class="row"><label for="zG">Зелений</label><input id="zG" type="range" min="0" max="255"><span class="val" id="zG-val"></span></div>
+        <div class="row"><label for="zB">Синій</label><input id="zB" type="range" min="0" max="255"><span class="val" id="zB-val"></span></div>
       </div>
-      <p class="hint">Порядок цветов ленты настраивается на вкладке «Участки».</p>
+      <p class="hint">Порядок кольорів налаштовують на вкладках «Стрічка» та «Ділянки».</p>
       <div class="row btnrow">
-        <button id="zHighlight" class="btn secondary">Подсветить границы</button>
-        <button id="zSave" class="btn">Сохранить</button>
-        <button id="zDelete" class="btn secondary">Удалить зону</button>
-        <button id="zCancel" class="btn secondary">Отмена</button>
+        <button id="zHighlight" class="btn secondary">Підсвітити межі</button>
+        <button id="zSave" class="btn">Зберегти</button>
+        <button id="zDelete" class="btn secondary">Видалити зону</button>
+        <button id="zCancel" class="btn secondary">Скасувати</button>
       </div>
       <p class="hint" id="zHint"></p>
     </div>
     <div class="card" id="plCard" hidden>
-      <h2>Плейлист зоны</h2>
+      <h2>Плейлист зони</h2>
       <div class="row"><label for="plMode">Режим</label>
         <select id="plMode">
-          <option value="0">Один эффект</option>
-          <option value="1">Унаследовать от зоны</option>
-          <option value="2">По порядку</option>
-          <option value="3">Случайно</option>
-          <option value="4">Синхронно с зоной</option>
-          <option value="5">Выключена</option>
+          <option value="0">Один ефект</option>
+          <option value="1">Успадкувати від зони</option>
+          <option value="2">По черзі</option>
+          <option value="3">Випадково</option>
+          <option value="4">Синхронно із зоною</option>
+          <option value="5">Вимкнена</option>
         </select></div>
-      <div class="row" id="plRefRow"><label for="plRef">Целевая зона</label><select id="plRef"></select></div>
+      <div class="row" id="plRefRow"><label for="plRef">Цільова зона</label><select id="plRef"></select></div>
       <p class="hint" id="plModeHint"></p>
-      <div class="row"><label>Сейчас играет</label><span id="plActive" class="val"></span></div>
-      <div class="row btnrow"><button id="plNext" class="btn secondary">Следующий эффект</button></div>
-      <h3>Список эффектов (до 4)</h3>
+      <div class="row"><label>Зараз грає</label><span id="plActive" class="val"></span></div>
+      <div class="row btnrow"><button id="plNext" class="btn secondary">Наступний ефект</button></div>
+      <h3>Список ефектів (до 4)</h3>
       <ul id="plSlotList"></ul>
       <div class="row btnrow" id="plAddRow">
         <select id="plAddEff"></select>
-        <input id="plAddDur" type="number" min="0" max="255" value="10" inputmode="numeric" aria-label="Длительность, с">
-        <button id="plAddBtn" class="btn secondary">+ Добавить эффект</button>
+        <input id="plAddDur" type="number" min="0" max="255" value="10" inputmode="numeric" aria-label="Тривалість, с">
+        <button id="plAddBtn" class="btn secondary">+ Додати ефект</button>
       </div>
-      <p class="hint">Длительность — в секундах, 0 — не переключать автоматически (только кнопкой «Следующий эффект»).</p>
-      <h3>Пресеты</h3>
+      <p class="hint">Тривалість — у секундах, 0 — не перемикати автоматично (лише кнопкою «Наступний ефект»).</p>
+      <h3>Пресети</h3>
       <div class="row btnrow">
         <select id="plPreset"></select>
-        <button id="plPresetBtn" class="btn secondary">Применить пресет</button>
+        <button id="plPresetBtn" class="btn secondary">Застосувати пресет</button>
       </div>
       <p class="hint" id="plPresetError"></p>
-      <p class="hint">Пресет заменяет список эффектов этой зоны целиком; после применения его можно редактировать как обычно.</p>
-      <h3>Копировать этот плейлист в другую зону</h3>
+      <p class="hint">Пресет повністю замінює список ефектів цієї зони; після застосування його можна редагувати як зазвичай.</p>
+      <h3>Копіювати цей плейлист в іншу зону</h3>
       <div class="row btnrow">
         <select id="plCopyTo"></select>
-        <button id="plCopyBtn" class="btn secondary">Скопировать</button>
+        <button id="plCopyBtn" class="btn secondary">Скопіювати</button>
       </div>
     </div>
   </section>
 
   <section class="tab" id="tab-strip" role="tabpanel">
     <div class="card">
-      <h2>Конфигурация гирлянды</h2>
-      <div class="row"><label for="cfgLedAm">Количество светодиодов</label><input id="cfgLedAm" type="number" min="1" inputmode="numeric"></div>
+      <h2>Конфігурація гірлянди</h2>
+      <div class="row"><label for="cfgLedAm">Кількість світлодіодів</label><input id="cfgLedAm" type="number" min="1" inputmode="numeric"></div>
       <div id="segMap" class="zmap"></div>
       <p class="hint" id="segWarn"></p>
     </div>
     <div class="card">
-      <h2>Участки ленты</h2>
-      <p class="hint">Участок — отрезок ленты со своим порядком цветов. На эффекты и зоны он не влияет.</p>
+      <h2>Ділянки стрічки</h2>
+      <p class="hint">Ділянка — відрізок стрічки зі своїм порядком кольорів. На ефекти й зони вона не впливає.</p>
       <ul id="segList"></ul>
-      <div class="row btnrow"><button id="segAdd" type="button" class="btn secondary">+ Новый участок</button></div>
+      <div class="row btnrow"><button id="segAdd" type="button" class="btn secondary">+ Нова ділянка</button></div>
     </div>
     <div class="card" id="segEditor" hidden>
       <h2 id="segEditorTitle"></h2>
-      <div class="row"><label for="segName">Название</label><input id="segName" type="text" maxlength="15" autocomplete="off"></div>
-      <div class="row"><label for="segStart">Первый светодиод</label><input id="segStart" type="number" min="1" inputmode="numeric"></div>
-      <div class="row"><label for="segEnd">Последний светодиод</label><input id="segEnd" type="number" min="1" inputmode="numeric"></div>
-      <div class="row"><label for="segOrder">Порядок цветов</label><select id="segOrder"><option value="0">RGB</option><option value="1">RBG</option><option value="2">GRB</option><option value="3">GBR</option><option value="4">BRG</option><option value="5">BGR</option></select></div>
-      <div class="row btnrow"><button id="segSave" type="button" class="btn">Сохранить</button><button id="segCancel" type="button" class="btn secondary">Отмена</button></div>
+      <div class="row"><label for="segName">Назва</label><input id="segName" type="text" maxlength="15" autocomplete="off"></div>
+      <div class="row"><label for="segStart">Перший світлодіод</label><input id="segStart" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="segEnd">Останній світлодіод</label><input id="segEnd" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="segOrder">Порядок кольорів</label><select id="segOrder"><option value="0">RGB</option><option value="1">RBG</option><option value="2">GRB</option><option value="3">GBR</option><option value="4">BRG</option><option value="5">BGR</option></select></div>
+      <div class="row btnrow"><button id="segSave" type="button" class="btn">Зберегти</button><button id="segCancel" type="button" class="btn secondary">Скасувати</button></div>
       <p class="hint" id="segHint" role="alert"></p>
     </div>
     <div class="card">
-      <h2>Проверка цветов</h2>
+      <h2>Перевірка кольорів</h2>
       <div class="expected"><span id="ltSwatch" class="swatch" hidden></span><strong id="ltColorName"></strong></div>
       <p id="ltInfo"></p>
-      <p class="hint" id="ltPower" hidden>Гирлянда выключена: тестовые цвета не выводятся. Включи её на вкладке «Управление».</p>
+      <p class="hint" id="ltPower" hidden>Гірлянду вимкнено: тестові кольори не виводяться. Увімкни її на вкладці «Керування».</p>
       <p class="hint" id="ltStatus"></p>
-      <div class="row"><label for="ltTarget">Что проверять</label><select id="ltTarget"></select></div>
-      <div class="row" id="ltLedRow" hidden><label for="ltLed">Номер светодиода</label><input id="ltLed" type="number" min="1" value="1" inputmode="numeric"></div>
-      <div class="btngrid" id="ltColors"><button type="button" class="btn secondary" id="ltColor0">Красный</button><button type="button" class="btn secondary" id="ltColor1">Зелёный</button><button type="button" class="btn secondary" id="ltColor2">Синий</button><button type="button" class="btn secondary" id="ltColor3">Белый</button><button type="button" class="btn secondary" id="ltColor4">Выкл</button></div>
-      <div class="row btnrow"><button id="ltPrev" type="button" class="btn secondary">Предыдущий цвет</button><button id="ltNext" type="button" class="btn secondary">Следующий цвет</button></div>
-      <div class="row"><label for="ltStep">Шаг автоматической смены, с</label><input id="ltStep" type="number" min="0.1" max="60" step="0.1" value="1" inputmode="decimal"></div>
+      <div class="row"><label for="ltTarget">Що перевіряти</label><select id="ltTarget"></select></div>
+      <div class="row" id="ltLedRow" hidden><label for="ltLed">Номер світлодіода</label><input id="ltLed" type="number" min="1" value="1" inputmode="numeric"></div>
+      <div class="btngrid" id="ltColors"><button type="button" class="btn secondary" id="ltColor0">Червоний</button><button type="button" class="btn secondary" id="ltColor1">Зелений</button><button type="button" class="btn secondary" id="ltColor2">Синій</button><button type="button" class="btn secondary" id="ltColor3">Білий</button><button type="button" class="btn secondary" id="ltColor4">Вимк.</button></div>
+      <div class="row btnrow"><button id="ltPrev" type="button" class="btn secondary">Попередній колір</button><button id="ltNext" type="button" class="btn secondary">Наступний колір</button></div>
+      <div class="row"><label for="ltStep">Крок автоматичної зміни, с</label><input id="ltStep" type="number" min="0.1" max="60" step="0.1" value="1" inputmode="decimal"></div>
       <div class="btngrid">
         <button id="ltAuto" type="button" class="btn">Автотест</button>
         <button id="ltPause" type="button" class="btn secondary">Пауза</button>
-        <button id="ltResume" type="button" class="btn secondary">Продолжить</button>
+        <button id="ltResume" type="button" class="btn secondary">Продовжити</button>
         <button id="ltStop" type="button" class="btn secondary">Стоп</button>
       </div>
-      <div class="row"><label for="ltBright">Яркость проверки</label><input id="ltBright" type="range" min="1" max="100"><span class="val" id="ltBright-val"></span></div>
-      <p class="hint">Автотест идёт на гирлянде сам, даже если закрыть страницу. Без новых команд она вернётся к эффектам через 2 минуты (на паузе ждёт).</p>
+      <div class="row"><label for="ltBright">Яскравість перевірки</label><input id="ltBright" type="range" min="1" max="100"><span class="val" id="ltBright-val"></span></div>
+      <details class="help"><summary>Довідка</summary><p class="hint">Автотест іде на гірлянді сам, навіть якщо закрити сторінку. Без нових команд вона повернеться до ефектів через 2 хвилини (на паузі чекає).</p></details>
     </div>
     <div class="card" id="bndCard">
-      <h2>Границы участков</h2>
-      <div class="row"><label for="bndSeg">Участок</label><select id="bndSeg"></select></div>
+      <h2>Межі ділянок</h2>
+      <div class="row"><label for="bndSeg">Ділянка</label><select id="bndSeg"></select></div>
       <div class="btngrid">
-        <button id="bndFirst" type="button" class="btn secondary">Первый LED</button>
-        <button id="bndLast" type="button" class="btn secondary">Последний LED</button>
-        <button id="bndWhole" type="button" class="btn secondary">Весь участок</button>
+        <button id="bndFirst" type="button" class="btn secondary">Перший LED</button>
+        <button id="bndLast" type="button" class="btn secondary">Останній LED</button>
+        <button id="bndWhole" type="button" class="btn secondary">Уся ділянка</button>
       </div>
-      <div class="row"><label for="bndSegB">Чередовать с участком</label><select id="bndSegB"></select></div>
-      <div class="row btnrow"><button id="bndAlt" type="button" class="btn secondary">Чередовать два участка</button></div>
-      <div class="row"><button id="bndPrev" type="button" class="btn secondary" aria-label="Предыдущий светодиод">◀</button><label for="bndLed">Светодиод №</label><input id="bndLed" type="number" min="1" value="1" inputmode="numeric"><button id="bndNext" type="button" class="btn secondary" aria-label="Следующий светодиод">▶</button></div>
+      <div class="row"><label for="bndSegB">Чергувати з ділянкою</label><select id="bndSegB"></select></div>
+      <div class="row btnrow"><button id="bndAlt" type="button" class="btn secondary">Чергувати дві ділянки</button></div>
+      <div class="row"><button id="bndPrev" type="button" class="btn secondary" aria-label="Попередній світлодіод">◀</button><label for="bndLed">Світлодіод №</label><input id="bndLed" type="number" min="1" value="1" inputmode="numeric"><button id="bndNext" type="button" class="btn secondary" aria-label="Наступний світлодіод">▶</button></div>
       <p id="bndLedNow"></p>
     </div>
     <div class="card" id="wizCard">
-      <h2>Определить порядок цветов</h2>
+      <h2>Визначити порядок кольорів</h2>
       <div id="wizIdle">
-        <p class="hint">Участок по очереди загорится тремя каналами, ты называешь увиденные цвета. Сохранение — только после контрольного красного. Нужен хотя бы один сохранённый участок.</p>
-        <div class="row"><label for="wizSeg">Участок</label><select id="wizSeg"></select></div>
-        <div class="row btnrow"><button id="wizStart" type="button" class="btn">Начать</button></div>
+        <details class="help"><summary>Довідка</summary><p class="hint">Ділянка по черзі засвітиться трьома каналами, а ти називаєш побачені кольори. Збереження — лише після контрольного червоного. Потрібна хоча б одна збережена ділянка.</p></details>
+        <div class="row"><label for="wizSeg">Ділянка</label><select id="wizSeg"></select></div>
+        <div class="row btnrow"><button id="wizStart" type="button" class="btn">Почати</button></div>
       </div>
       <div id="wizChannel" hidden>
         <p id="wizQuestion"></p>
-        <div class="btngrid" id="wizAnswers"><button type="button" class="btn secondary" data-ans="0">Красный</button><button type="button" class="btn secondary" data-ans="1">Зелёный</button><button type="button" class="btn secondary" data-ans="2">Синий</button><button type="button" class="btn secondary" data-ans="3">Не светится</button><button type="button" class="btn secondary" data-ans="4">Несколько цветов</button><button type="button" class="btn secondary" data-ans="5">Светодиоды разные</button><button type="button" class="btn secondary" data-ans="6">Другое</button></div>
-        <div class="row btnrow"><button id="wizCancel" type="button" class="btn secondary">Отмена</button></div>
+        <div class="btngrid" id="wizAnswers"><button type="button" class="btn secondary" data-ans="0">Червоний</button><button type="button" class="btn secondary" data-ans="1">Зелений</button><button type="button" class="btn secondary" data-ans="2">Синій</button><button type="button" class="btn secondary" data-ans="3">Не світиться</button><button type="button" class="btn secondary" data-ans="4">Кілька кольорів</button><button type="button" class="btn secondary" data-ans="5">Світлодіоди різні</button><button type="button" class="btn secondary" data-ans="6">Інше</button></div>
+        <div class="row btnrow"><button id="wizCancel" type="button" class="btn secondary">Скасувати</button></div>
       </div>
       <div id="wizConfirm" hidden>
-        <div class="expected"><span class="swatch" style="background:#ff0000"></span><strong>КРАСНЫЙ</strong></div>
+        <div class="expected"><span class="swatch" style="background:#ff0000"></span><strong>ЧЕРВОНИЙ</strong></div>
         <p id="wizCheck"></p>
-        <div class="row btnrow"><button id="wizYes" type="button" class="btn">Да, красный — сохранить</button><button id="wizNo" type="button" class="btn secondary">Нет, не сохранять</button></div>
+        <div class="row btnrow"><button id="wizYes" type="button" class="btn">Так, червоний — зберегти</button><button id="wizNo" type="button" class="btn secondary">Ні, не зберігати</button></div>
       </div>
       <p class="hint" id="wizResult" role="status"></p>
     </div>
   </section>
 
+  <section class="tab" id="tab-device" role="tabpanel">
+    <div class="card">
+      <h2>Стрічка</h2>
+      <div class="row"><label for="ledAm">Кількість світлодіодів</label><input id="ledAm" type="number" min="1" inputmode="numeric"></div>
+      <div class="row"><label for="maxMa">Ліміт струму, мА</label><input id="maxMa" type="number" min="0" max="25500" step="100" inputmode="numeric"></div>
+      <p class="hint">Ліміт 0 — без обмеження. Став близько 80% від струму блока живлення.</p>
+      <div class="row"><label for="colorOrder">Порядок кольорів стрічки</label>
+        <select id="colorOrder">
+          <option value="0">RGB</option><option value="1">RBG</option><option value="2">GRB</option>
+          <option value="3">GBR</option><option value="4">BRG</option><option value="5">BGR</option>
+        </select></div>
+      <p class="hint">Це спільний порядок: він діє на світлодіоди поза ділянками з вкладки «Ділянки».</p>
+      <details class="help"><summary>Довідка</summary><p class="hint">Якщо кольори переплутані (наприклад, червоний правильний, а зелений і синій помінялися місцями), вибери інший порядок. Перевірка: на вкладці «Ефекти» увімкни «Вогонь v2», вибери рівень 6 і по черзі рухай повзунки червоного, зеленого й синього: кожен має давати свій колір. У багатьох 12-вольтових стрічок порядок BRG. Налаштування стосується стрічки й у сцени не входить.</p></details>
+    </div>
+    <div class="card">
+      <h2>Діагностика</h2>
+      <div class="row"><label for="diagAuto">Автооновлення</label><input id="diagAuto" type="checkbox" checked></div>
+      <div class="row"><label>Прошивка</label><span class="val" id="diagFw"></span></div>
+      <div class="row"><label>Вільно RAM</label><span class="val" id="diagHeap"></span></div>
+      <div class="row"><label>Світлодіодів</label><span class="val" id="diagLed"></span></div>
+      <div class="row"><label>Поточний ефект</label><span class="val" id="diagEff"></span></div>
+      <div class="row"><label>Порядок кольорів</label><span class="val" id="diagOrder"></span></div>
+      <div class="row"><label>Показ за зонами</label><span class="val" id="diagZones"></span></div>
+      <details class="help"><summary>Довідка</summary><p class="hint">Платформу, протокол, FPS, час кадру, пропущені кадри, час роботи й причину перезавантаження ця прошивка поки не передає через API — показано лише доступні зараз показники.</p></details>
+    </div>
+  </section>
+
   <section class="tab" id="tab-ota" role="tabpanel">
     <div class="card">
-      <h2>Обновление прошивки по WiFi</h2>
-      <p>Сейчас установлена версия <b id="otaVer">—</b>.</p>
+      <h2>Оновлення прошивки через WiFi</h2>
+      <p>Зараз установлена версія <b id="otaVer">—</b>.</p>
       <ol class="steps">
-        <li>Скачай файл <code>firmware.bin</code> нужной версии: артефакт сборки в GitHub Actions или файл из релиза.</li>
-        <li>Нажми кнопку на гирлянде <b>три раза подряд</b>. Лента мигнёт голубым, и на 5 минут откроется окно обновления. Так прошить гирлянду может только тот, кто рядом с ней.</li>
-        <li>Выбери файл и нажми «Загрузить». Не выключай питание, пока идёт запись.</li>
+        <li>Завантаж файл <code>firmware.bin</code> потрібної версії: артефакт збірки в GitHub Actions або файл із релізу.</li>
+        <li>Натисни кнопку на гірлянді <b>три рази поспіль</b>. Стрічка блимне блакитним, і на 5 хвилин відкриється вікно оновлення. Так прошити гірлянду може лише той, хто поруч із нею.</li>
+        <li>Вибери файл і натисни «Завантажити». Не вимикай живлення, поки триває запис.</li>
       </ol>
       <p class="hint" id="otaStatus"></p>
       <input id="otaFile" type="file" accept=".bin,application/octet-stream">
-      <div class="row"><button id="otaGo" class="btn" disabled>Загрузить и обновить</button></div>
+      <div class="row"><button id="otaGo" class="btn" disabled>Завантажити й оновити</button></div>
       <div class="bar"><div id="otaBar"></div></div>
       <p class="hint" id="otaResult"></p>
     </div>
     <div class="card" id="guardCard">
-      <h2>Защита доступа</h2>
+      <h2>Захист доступу</h2>
       <p id="gStatus">…</p>
-      <p class="hint">Чтобы задать, сменить или снять токен, нажми кнопку на гирлянде <b>три раза подряд</b> (окно на 5 минут, как для обновления прошивки). Забыл токен — сделай то же самое и задай новый.</p>
-      <div class="row"><input id="gToken" type="text" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="токен: 8–32 символа" aria-label="Новый токен"></div>
-      <div class="row btnrow"><button id="gGen" class="btn secondary">Сгенерировать</button><button id="gSave" class="btn" disabled>Сохранить</button><button id="gClear" class="btn secondary" disabled>Убрать защиту</button></div>
-      <div class="row"><label for="gUdp">Закрыть управление из приложения (UDP)</label><input id="gUdp" type="checkbox"></div>
+      <details class="help"><summary>Довідка</summary><p class="hint">Щоб задати, змінити чи зняти токен, натисни кнопку на гірлянді <b>три рази поспіль</b> (вікно на 5 хвилин, як для оновлення прошивки). Забув токен — зроби те саме й задай новий.</p></details>
+      <div class="row"><input id="gToken" type="text" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="токен: 8–32 символи" aria-label="Новий токен"></div>
+      <div class="row btnrow"><button id="gGen" class="btn secondary">Згенерувати</button><button id="gSave" class="btn" disabled>Зберегти</button><button id="gClear" class="btn secondary" disabled>Прибрати захист</button></div>
+      <div class="row"><label for="gUdp">Закрити керування із застосунку (UDP)</label><input id="gUdp" type="checkbox"></div>
       <p class="hint" id="gHint"></p>
-      <p class="hint">В токене можно использовать латинские буквы, цифры и знаки . _ ~ - Он передаётся по обычному HTTP без шифрования: это защита от случайных гостей сети, а не от того, кто прослушивает трафик. Лучше сгенерировать токен кнопкой.</p>
+      <details class="help"><summary>Довідка</summary><p class="hint">У токені можна використовувати латинські літери, цифри та знаки . _ ~ - Він передається звичайним HTTP без шифрування: це захист від випадкових гостей мережі, а не від того, хто прослуховує трафік. Краще згенерувати токен кнопкою.</p></details>
     </div>
   </section>
 
   <section class="tab" id="tab-coords" role="tabpanel">
     <div class="card">
-      <h2>Координаты светодиодов</h2>
-      <p class="hint" id="cEmpty" hidden>Координаты не заданы: все точки в одном месте. Пройдите калибровку.</p>
-      <canvas id="cCanvas" aria-label="Карта светодиодов"></canvas>
+      <h2>Координати світлодіодів</h2>
+      <p class="hint" id="cEmpty" hidden>Координати не задані: всі точки в одному місці. Пройди калібрування.</p>
+      <canvas id="cCanvas" aria-label="Карта світлодіодів"></canvas>
       <div class="row">
-        <button id="cZoomOut" class="btn secondary" aria-label="Уменьшить">−</button>
-        <button id="cZoomIn" class="btn secondary" aria-label="Увеличить">+</button>
-        <button id="cZoomFit" class="btn secondary">Вписать</button>
+        <button id="cZoomOut" class="btn secondary" aria-label="Зменшити">−</button>
+        <button id="cZoomIn" class="btn secondary" aria-label="Збільшити">+</button>
+        <button id="cZoomFit" class="btn secondary">Вмістити</button>
         <span class="val" id="cZoomVal">×1</span>
       </div>
-      <p class="hint">Масштаб: колесо мыши или два пальца (кнопки «−», «+»). Сдвиг при увеличении: перетащи пустое место. Точку можно перетащить пальцем или мышью.</p>
+      <details class="help"><summary>Довідка</summary><p class="hint">Масштаб: коліщатко миші або два пальці (кнопки «−», «+»). Зсув під час збільшення: перетягни порожнє місце. Точку можна перетягнути пальцем або мишею.</p></details>
       <div class="row">
-        <button id="cPrev" class="btn secondary" aria-label="Предыдущий светодиод">◀</button>
+        <button id="cPrev" class="btn secondary" aria-label="Попередній світлодіод">◀</button>
         <label>№ <input id="cIdx" type="number" min="1" inputmode="numeric"></label>
-        <button id="cNext" class="btn secondary" aria-label="Следующий светодиод">▶</button>
+        <button id="cNext" class="btn secondary" aria-label="Наступний світлодіод">▶</button>
       </div>
       <div class="row">
         <label>X <input id="cX" type="number" min="0" max="255" inputmode="numeric"></label>
         <label>Y <input id="cY" type="number" min="0" max="255" inputmode="numeric"></label>
       </div>
-      <div class="row"><label for="cLine">Соединять линией</label><input id="cLine" type="checkbox" checked></div>
+      <div class="row"><label for="cLine">З’єднувати лінією</label><input id="cLine" type="checkbox" checked></div>
       <p class="hint" id="cInfo"></p>
       <div class="row">
-        <button id="cSave" class="btn" disabled>Сохранить на гирлянду</button>
-        <button id="cUndo" class="btn secondary" disabled>Отменить</button>
+        <button id="cSave" class="btn" disabled>Зберегти на гірлянду</button>
+        <button id="cUndo" class="btn secondary" disabled>Відмінити</button>
       </div>
-      <p class="hint">Выбранный светодиод горит на гирлянде. Перетащи точку, если калибровка ошиблась. Красные кольца — подозрительные точки (далеко от обоих соседей по ленте).</p>
+      <details class="help"><summary>Довідка</summary><p class="hint">Вибраний світлодіод горить на гірлянді. Перетягни точку, якщо калібрування помилилося. Червоні кільця — підозрілі точки (далеко від обох сусідів по стрічці).</p></details>
     </div>
     <div class="card" id="hexCard">
-      <h2>Схема «соты» (из Hex Router Designer)</h2>
-      <p class="hint">Схема из конструктора шестигранников. В Hex Router Designer нажми «Экспорт для GyverTwink» и выбери полученный файл gyvertwink-map.json. Порядок и расположение светодиодов берутся из файла точно, ничего не пересчитывается; схема вписывается в карту с сохранением пропорций.</p>
-      <div class="row"><label for="hxFile">Файл схемы</label><input id="hxFile" type="file" accept=".json,application/json"></div>
-      <p class="hint" id="hxInfo">Файл не выбран.</p>
+      <h2>Схема «соти» (з Hex Router Designer)</h2>
+      <details class="help"><summary>Довідка</summary><p class="hint">Схема з конструктора шестикутників. У Hex Router Designer натисни «Экспорт для GyverTwink» і вибери отриманий файл gyvertwink-map.json. Порядок і розташування світлодіодів беруться з файлу точно, нічого не перераховується; схема вписується в карту зі збереженням пропорцій.</p></details>
+      <div class="row"><label for="hxFile">Файл схеми</label><input id="hxFile" type="file" accept=".json,application/json"></div>
+      <p class="hint" id="hxInfo">Файл не вибрано.</p>
       <div class="row btnrow">
-        <button id="hxBuild" class="btn" disabled>Построить схему</button>
+        <button id="hxBuild" class="btn" disabled>Побудувати схему</button>
       </div>
-      <div class="row"><label for="hxOutline">Показывать контур схемы на карте</label><input id="hxOutline" type="checkbox" checked></div>
-      <p class="hint">Если число светодиодов в файле отличается от числа на гирлянде, при построении оно изменится автоматически (предел 1000, больше нельзя). Схема попадёт на карту как несохранённая правка: проверь её и нажми «Сохранить на гирлянду». Контур нужен только для удобства ручной правки: он виден, пока страница открыта, а на гирлянду не записывается.</p>
+      <div class="row"><label for="hxOutline">Показувати контур схеми на карті</label><input id="hxOutline" type="checkbox" checked></div>
+      <details class="help"><summary>Довідка</summary><p class="hint">Якщо кількість світлодіодів у файлі відрізняється від кількості на гірлянді, під час побудови вона зміниться автоматично (межа 1000, більше не можна). Схема потрапить на карту як незбережена зміна: перевір її та натисни «Зберегти на гірлянду». Контур потрібен лише для зручного ручного виправлення: його видно, поки сторінка відкрита, а на гірлянду він не записується.</p></details>
     </div>
     <div class="card" id="spiralCard">
-      <h2>Схема «спираль» (цилиндр, конус)</h2>
-      <p class="hint">Для ленты, намотанной по спирали снизу вверх. Укажи, сколько светодиодов в каждом обороте (ряду) начиная с нижнего. Все ряды идут слева направо, каждый ряд ставится по центру, шаг между светодиодами одинаковый (у конуса верхние ряды получаются уже). Светодиоды, которых не хватило на указанные ряды, образуют последний, верхний ряд (до общего числа S).</p>
+      <h2>Схема «спіраль» (циліндр, конус)</h2>
+      <details class="help"><summary>Довідка</summary><p class="hint">Для стрічки, намотаної спіраллю знизу вгору. Укажи, скільки світлодіодів у кожному витку (ряду), починаючи з нижнього. Усі ряди йдуть зліва направо, кожен ряд ставиться по центру, крок між світлодіодами однаковий (у конуса верхні ряди виходять вужчими). Світлодіоди, що лишилися після вказаних рядів, утворюють останній, верхній ряд (до загальної кількості S).</p></details>
       <div id="spRows"></div>
       <div class="row btnrow">
         <button id="spAdd" class="btn secondary">+ Ряд</button>
         <button id="spDel" class="btn secondary">− Ряд</button>
       </div>
-      <div class="row"><label for="spGap">Расстояние между рядами, в шагах светодиода</label><input id="spGap" type="number" min="0.2" max="10" step="0.1" value="3" inputmode="decimal"></div>
+      <div class="row"><label for="spGap">Відстань між рядами, у кроках світлодіода</label><input id="spGap" type="number" min="0.2" max="10" step="0.1" value="3" inputmode="decimal"></div>
       <p class="hint" id="spInfo"></p>
-      <div class="row btnrow"><button id="spBuild" class="btn" disabled>Построить схему</button><button id="spFlip" class="btn secondary">Перевернуть карту по вертикали</button></div>
-      <p class="hint">Схема попадёт на карту как несохранённая правка: проверь её, при необходимости поправь точки и нажми «Сохранить на гирлянду». S — число светодиодов с вкладки «Управление». «Перевернуть карту по вертикали» зеркалит по высоте всю текущую карту (низ становится верхом, X не меняется): так можно поменять, какой край считать низом для эффектов вроде «Огонь».</p>
+      <div class="row btnrow"><button id="spBuild" class="btn" disabled>Побудувати схему</button><button id="spFlip" class="btn secondary">Перевернути карту по вертикалі</button></div>
+      <details class="help"><summary>Довідка</summary><p class="hint">Схема потрапить на карту як незбережена зміна: перевір її, за потреби виправ точки й натисни «Зберегти на гірлянду». S — кількість світлодіодів із вкладки «Стрічка». «Перевернути карту по вертикалі» віддзеркалює по висоті всю поточну карту (низ стає верхом, X не змінюється): так можна змінити, який край вважати низом для ефектів на кшталт «Вогонь».</p></details>
     </div>
   </section>
 </main>

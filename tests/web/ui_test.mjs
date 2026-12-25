@@ -8,6 +8,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+// вкладки из меню «Ещё» скрыты, пока меню закрыто
+async function openTab(page, name) {
+  const button = '#tabs [data-tab=' + name + ']';
+  if (!(await page.isVisible(button))) await page.click('#moreBtn');
+  await page.click(button);
+}
+
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
   const tries = ['playwright', '/opt/node22/lib/node_modules/playwright', '/opt/node-tools/node_modules/playwright'];
@@ -162,8 +169,11 @@ async function setRange(sel, value) {
   await page.$eval(sel, (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, String(value));
 }
 async function setNumber(sel, value) {
+  const onDeviceTab = (sel === '#ledAm' || sel === '#maxMa') && !(await page.isVisible(sel));
+  if (onDeviceTab) await openTab(page, 'device');
   await page.fill(sel, String(value));
   await page.dispatchEvent(sel, 'change');
+  if (onDeviceTab) await openTab(page, 'control');
 }
 const stateIs = (k, v) => until(() => state[k] === v);
 // страница не должна выходить за ширину экрана ни на одной вкладке (узкий телефон)
@@ -175,15 +185,15 @@ try {
   check(resp.status === 200 && resp.headers.get('content-encoding') === 'gzip', 'GET / отдаёт gzip-страницу');
   await page.goto(base + '/');
   check((await page.title()) === 'GyverTwink', 'заголовок страницы');
-  check(await until(async () => (await page.textContent('#conn')) === 'на связи'), 'индикатор: на связи');
+  check(await until(async () => (await page.textContent('#conn')) === 'на зв’язку'), 'индикатор: на связи');
   check((await page.textContent('#foot')).includes('Прошивка host'), 'версия прошивки показана в подвале');
   check((await page.$eval('#bright', (e) => e.value)) === '100', 'яркость из состояния устройства (100)');
 
-  check((await page.$$('#tabs [role=tab]')).length === 9 && (await page.getAttribute('#tabs [data-tab=control]', 'aria-selected')) === 'true', 'вкладки размечены для скринридеров (role=tab, aria-selected)');
+  check((await page.$$('#tabs [role=tab]')).length === 10 && (await page.getAttribute('#tabs [data-tab=control]', 'aria-selected')) === 'true', 'вкладки размечены для скринридеров (role=tab, aria-selected)');
   console.log('вкладка «Управление»');
   await page.click('#power');
   check(await stateIs('power', 0), 'кнопка питания выключает ленту');
-  check(await until(async () => (await page.textContent('#power')) === 'Выключено'), 'надпись кнопки: Выключено');
+  check(await until(async () => (await page.textContent('#power')) === 'Вимкнено'), 'надпись кнопки: Выключено');
   await page.click('#power');
   check(await stateIs('power', 1), 'кнопка питания включает ленту');
 
@@ -212,6 +222,7 @@ try {
   check(await until(async () => (await page.textContent('#cur')).startsWith(state.curEff + '.')), 'название текущего эффекта обновилось');
 
   console.log('порядок цветов ленты');
+  await openTab(page, 'device');
   check((await page.$eval('#colorOrder', (e) => e.value)) === '2', 'по умолчанию порядок GRB');
   await page.selectOption('#colorOrder', '4');
   check(await stateIs('order', 4), 'порядок BRG дошёл до гирлянды');
@@ -227,9 +238,10 @@ try {
 
   console.log('ошибки');
   await setNumber('#ledAm', 9999);
-  check(await until(async () => (await page.textContent('#toast')).includes('количество светодиодов')), 'неверное значение: понятное сообщение об ошибке');
+  check(await until(async () => (await page.textContent('#toast')).includes('кількість світлодіодів')), 'неверное значение: понятное сообщение об ошибке');
   check(await until(async () => (await page.$eval('#ledAm', (e) => e.value)) === '120'), 'поле вернулось к значению устройства');
   check(state.ledAm === 120, 'прошивка не изменилась');
+  await openTab(page, 'control');
   jsErrors.length = 0;   // браузер записал ожидаемые ответы 400 в консоль
 
   console.log('изменения другим способом (UDP) видны на странице');
@@ -237,7 +249,7 @@ try {
   check(await until(async () => (await page.$eval('#bright', (e) => e.value)) === '33', 5000), 'страница подхватила яркость, заданную по UDP');
 
   console.log('вкладка «Эффекты»');
-  await page.click('[data-tab=effects]');
+  await openTab(page, 'effects');
   check(await page.isVisible('#effList'), 'вкладка открылась');
   check((await page.$$('#effList button')).length === 33, '33 эффекта в списке (22 палитры, 6 новых, Огонь v2, 3 из Pixel Lab и метеор)');
   check(await page.isHidden('#effEditor'), 'редактор скрыт, пока эффект не выбран');
@@ -299,7 +311,7 @@ try {
   check((await page.$$('#fire2Levels button')).length === 6, 'шесть кнопок уровней');
   check(await until(async () => (await page.isVisible('#effR')) && (await page.isVisible('#effG')) && (await page.isVisible('#effB'))), 'три ползунка RGB');
   check(await until(async () => (await fxGet()).cols === '000000460600be1200ff4600ff8c08ffcd3c'), 'цвета по умолчанию (по фото костра) пришли с гирлянды');
-  check(await until(async () => (await page.$eval('#effR', (e) => e.value)) === '0' && (await page.$eval('#fire2LevelName', (e) => e.textContent)).includes('самый холодный')), 'выбран уровень 1: чёрный, подпись «самый холодный»');
+  check(await until(async () => (await page.$eval('#effR', (e) => e.value)) === '0' && (await page.$eval('#fire2LevelName', (e) => e.textContent)).includes('найхолодніший')), 'выбран уровень 1: чёрный, подпись «самый холодный»');
   await page.click('#fire2Lv3');
   check(await until(async () => (await page.$eval('#effR', (e) => e.value)) === '255' && (await page.$eval('#effG', (e) => e.value)) === '70' && (await page.$eval('#effB', (e) => e.value)) === '0'), 'уровень 4: ползунки показывают его цвет (255, 70, 0)');
   await setRange('#effG', 111);
@@ -329,15 +341,15 @@ try {
 
 
   console.log('вкладка «Сцены»');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setRange('#bright', 140);
   check(await stateIs('bright', 140), 'подготовка: яркость 140');
   await setRange('#period', 4);
   await page.check('#auto');
-  await page.click('[data-tab=scenes]');
+  await openTab(page, 'scenes');
   check(await page.isVisible('#sceneEmpty'), 'пока нет сцен: подсказка видна');
   await page.click('#sceneSave');
-  check(await until(async () => (await page.textContent('#toast')).includes('Введите название')), 'пустое название: сообщение');
+  check(await until(async () => (await page.textContent('#toast')).includes('Введи назву')), 'пустое название: сообщение');
   await page.fill('#sceneName', 'ДлинноеНазваниеСцены');
   check((await page.$eval('#sceneName', (e) => e.value)) === 'ДлинноеН', 'название обрезается до 16 байт (8 русских букв) уже в поле ввода');
   await page.fill('#sceneName', 'Вечер');
@@ -347,42 +359,42 @@ try {
   check(await page.isHidden('#sceneEmpty'), 'подсказка скрыта');
   check((await page.$eval('#sceneName', (e) => e.value)) === '', 'поле названия очищено');
 
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setRange('#bright', 20);
   check(await stateIs('bright', 20), 'яркость изменена на 20');
-  await page.click('[data-tab=scenes]');
+  await openTab(page, 'scenes');
   await page.click('#sceneList [data-act=load]');
   check(await stateIs('bright', 140), 'применение сцены вернуло яркость 140');
   check(await stateIs('period', 4), 'и период смены 4');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   check(await until(async () => (await page.$eval('#bright', (e) => e.value)) === '140'), 'вкладка «Управление» показывает значения сцены');
 
   await setRange('#bright', 60);
   check(await stateIs('bright', 60), 'яркость 60');
-  await page.click('[data-tab=scenes]');
+  await openTab(page, 'scenes');
   await page.click('#sceneList [data-act=overwrite]');
-  check(await until(async () => (await page.textContent('#toast')).includes('Сохранено')), 'перезапись сцены подтверждена');
+  check(await until(async () => (await page.textContent('#toast')).includes('Збережено')), 'перезапись сцены подтверждена');
   check((await page.$$('#sceneList li')).length === 1, 'перезапись не создаёт вторую сцену');
 
   console.log('сцены переживают перезагрузку гирлянды');
   await stopServer();
   await startServer();
   await page.reload();
-  await page.click('[data-tab=scenes]');
+  await openTab(page, 'scenes');
   check(await until(async () => (await page.$$('#sceneList li')).length === 1), 'после перезапуска сцена на месте');
   check((await page.textContent('#sceneList .name')) === 'Вечер · схема 120', 'и с тем же названием и схемой');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setRange('#bright', 5);
   check(await stateIs('bright', 5), 'яркость 5');
-  await page.click('[data-tab=scenes]');
+  await openTab(page, 'scenes');
   await page.click('#sceneList [data-act=load]');
   check(await stateIs('bright', 60), 'сцена после перезапуска применяется (яркость 60 - из перезаписи)');
 
   console.log('схема светодиодов в сцене');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setNumber('#ledAm', 90);
   check(await stateIs('ledAm', 90), 'число светодиодов изменено на 90');
-  await page.click('[data-tab=scenes]');
+  await openTab(page, 'scenes');
   await page.click('#sceneList [data-act=load]');
   check(await stateIs('ledAm', 120), 'применение сцены вернуло число светодиодов 120 (схема из сцены, в том числе после перезапуска гирлянды)');
   check(await until(async () => (await page.textContent('#toast')).includes('схема: 120')), 'сообщение: применена схема на 120 светодиодов');
@@ -393,20 +405,20 @@ try {
   const noMapName = await page.textContent('#sceneList li:nth-child(2) .name');
   check(noMapName === 'БезСхемы', 'у неё нет метки схемы (' + noMapName + ')');
   await page.check('#sceneMap');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setNumber('#ledAm', 90);
   check(await stateIs('ledAm', 90), 'число светодиодов снова 90');
-  await page.click('[data-tab=scenes]');
+  await openTab(page, 'scenes');
   await page.click('#sceneList li:nth-child(2) [data-act=load]');
   await sleep(300);
   check(state.ledAm === 90, 'сцена без схемы число светодиодов не меняет');
   page.once('dialog', (d) => d.accept());
   await page.click('#sceneList li:nth-child(2) [data-act=delete]');
   check(await until(async () => (await page.$$('#sceneList li')).length === 1), 'сцена без схемы удалена');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setNumber('#ledAm', 120);
   check(await stateIs('ledAm', 120), 'число светодиодов возвращено к 120');
-  await page.click('[data-tab=scenes]');
+  await openTab(page, 'scenes');
 
   console.log('заполнение всех мест и удаление');
   for (let i = 2; i <= 8; i++) {
@@ -417,7 +429,7 @@ try {
   check((await page.$$('#sceneList li')).length === 8, 'сохранены все 8 сцен');
   await page.fill('#sceneName', 'Лишняя');
   await page.click('#sceneSave');
-  check(await until(async () => (await page.textContent('#toast')).includes('Нет свободных мест')), 'девятая сцена: понятное сообщение');
+  check(await until(async () => (await page.textContent('#toast')).includes('Немає вільних місць')), 'девятая сцена: понятное сообщение');
   page.once('dialog', (d) => d.dismiss());
   await page.click('#sceneList li:nth-child(3) [data-act=delete]');
   await sleep(200);
@@ -437,10 +449,10 @@ try {
     return { status: r.status, json: await r.json().catch(() => ({})) };
   };
   const getZones = async () => (await fetch(base + '/api/zones')).json();
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setNumber('#ledAm', 450);
   check(await stateIs('ledAm', 450), 'подготовка: 450 светодиодов для пресета «Ёлка 450»');
-  await page.click('[data-tab=zones]');
+  await openTab(page, 'zones');
   check(await page.isVisible('#zoneEmpty'), 'без зон: подсказка, что лента показывает общий эффект');
   check(!(await page.isChecked('#zMode')), 'режим по умолчанию - «Общий»');
   await page.click('#zPreset');
@@ -482,7 +494,7 @@ try {
   check(await fitsScreen(), 'вкладка «Зоны» помещается по ширине экрана 390 px');
   await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_zones.png'), fullPage: true });
   jsErrors.length = 0;
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setNumber('#ledAm', 120);
   check(await stateIs('ledAm', 120), 'число светодиодов возвращено к 120 после теста зон');
 
@@ -492,8 +504,8 @@ try {
     return { status: r.status, json: await r.json().catch(() => ({})) };
   };
   const getSched = async () => (await fetch(base + '/api/schedule')).json();
-  await page.click('[data-tab=sched]');
-  check(await until(async () => (await page.textContent('#sClock')) === 'Время не установлено'), 'часы не установлены: так и написано');
+  await openTab(page, 'sched');
+  check(await until(async () => (await page.textContent('#sClock')) === 'Час не встановлено'), 'часы не установлены: так и написано');
   check((await getSched()).synced === 0, 'устройство подтверждает: времени нет');
   check(await page.isHidden('#sGeo'), 'координаты скрыты, пока нет событий по солнцу');
   await page.click('#sSync');
@@ -517,9 +529,9 @@ try {
   await page.fill('#sLon', '37.62');
   await page.dispatchEvent('#sLon', 'change');
   check(await until(async () => { const s = await getSched(); return s.onV === -30 && s.lat === 5575 && s.lon === 3762; }), 'смещение -30 минут, координаты 55,75 и 37,62 записаны');
-  check(await until(async () => (await page.textContent('#sToday')).includes('включится')), 'на странице видно, когда сегодня включится гирлянда');
+  check(await until(async () => (await page.textContent('#sToday')).includes('увімкнеться')), 'на странице видно, когда сегодня включится гирлянда');
   await setNumber('#sOnOff', 999);
-  check(await until(async () => (await page.textContent('#toast')).includes('Смещение')), 'смещение 999: сообщение об ошибке');
+  check(await until(async () => (await page.textContent('#toast')).includes('Зміщення')), 'смещение 999: сообщение об ошибке');
   check((await getSched()).onV === -30, 'неверное значение устройству не отправлено');
   await page.selectOption('#sOnT', '0');
   check(await until(async () => (await getSched()).onT === 0), 'снова включение по времени');
@@ -530,7 +542,7 @@ try {
   check(await stateIs('power', 0), 'подготовка: гирлянда выключена');
   await form('/api/time', { unix: Math.floor(Date.UTC(2026, 9, 22, 17, 59, 55) / 1000) });
   check(await until(() => state.power === 1, 20000), 'в 18:00 по часам гирлянды расписание её включило');
-  check(await until(async () => (await page.textContent('#sToday')).includes('включится в 18:00'), 15000), 'страница показывает события сегодняшнего дня');
+  check(await until(async () => (await page.textContent('#sToday')).includes('увімкнеться о 18:00'), 15000), 'страница показывает события сегодняшнего дня');
   await form('/api/time', { unix: Math.floor(Date.UTC(2026, 9, 22, 22, 59, 55) / 1000) });
   check(await until(() => state.power === 0, 20000), 'в 23:00 расписание её выключило');
   check((await form('/api/time', { unix: 5 })).status === 400, 'неверное время отклоняется');
@@ -548,12 +560,12 @@ try {
   const N = 120;
   const ring = (i) => [Math.round(128 + 100 * Math.cos((i / N) * 2 * Math.PI)), Math.round(128 + 100 * Math.sin((i / N) * 2 * Math.PI))];
   const hex2 = (v) => v.toString(16).padStart(2, '0');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setNumber('#ledAm', N);   // сервер перезапускался: число светодиодов снова по умолчанию
   check(await stateIs('ledAm', N), 'подготовка: ' + N + ' светодиодов');
-  await page.click('[data-tab=coords]');
+  await openTab(page, 'coords');
   check(await until(async () => await page.isVisible('#cEmpty')), 'координаты не заданы: подсказка про калибровку');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   check(await stateIs('calib', 0), 'ушли с вкладки: подсветка выключена');
 
   let hex = '';
@@ -561,8 +573,8 @@ try {
   const outlier = hex.slice(0, 60 * 4) + hex2(5) + hex2(5) + hex.slice(61 * 4);   // 61-й светодиод улетел в угол
   let r = await api('POST', '/api/xy', outlier, '?n=' + N);
   check(r.status === 200 && r.json.w > 100, 'координаты загружены на гирлянду (w=' + r.json.w + ')');
-  await page.click('[data-tab=coords]');
-  check(await until(async () => (await page.textContent('#cInfo')).includes('Светодиодов: 120, подозрительных: 1')), 'найдена одна подозрительная точка');
+  await openTab(page, 'coords');
+  check(await until(async () => (await page.textContent('#cInfo')).includes('Світлодіодів: 120, підозрілих: 1')), 'найдена одна подозрительная точка');
   check(await page.isHidden('#cEmpty'), 'подсказка про калибровку скрыта');
   check(await until(() => state.calib === 1 && state.lit === 0), 'первый светодиод горит на гирлянде');
   await page.click('#cNext');
@@ -586,7 +598,7 @@ try {
   const dragged = [Number(await page.$eval('#cX', (e) => e.value)), Number(await page.$eval('#cY', (e) => e.value))];
   check(dragged[0] > 5 && dragged[1] > 5, 'перетаскивание меняет координаты (' + dragged.join(', ') + ')');
   check(!(await page.$eval('#cSave', (e) => e.disabled)), 'кнопка «Сохранить» стала активной');
-  check((await page.textContent('#cInfo')).includes('несохранённые'), 'в сводке: есть несохранённые изменения');
+  check((await page.textContent('#cInfo')).includes('незбережені'), 'в сводке: есть несохранённые изменения');
 
   // отмена
   await page.click('#cUndo');
@@ -599,9 +611,9 @@ try {
   await page.dispatchEvent('#cX', 'change');
   await page.fill('#cY', String(ry));
   await page.dispatchEvent('#cY', 'change');
-  check(await until(async () => (await page.textContent('#cInfo')).includes('подозрительных: 0')), 'после исправления подозрительных точек нет');
+  check(await until(async () => (await page.textContent('#cInfo')).includes('підозрілих: 0')), 'после исправления подозрительных точек нет');
   await page.click('#cSave');
-  check(await until(async () => (await page.textContent('#toast')).includes('размер карты')), 'сохранение подтверждено');
+  check(await until(async () => (await page.textContent('#toast')).includes('розмір карти')), 'сохранение подтверждено');
   check(await page.$eval('#cSave', (e) => e.disabled), 'после сохранения кнопка снова неактивна');
   r = await api('GET', '/api/xy');
   check(r.json.xy.slice(60 * 4, 61 * 4) === hex2(rx) + hex2(ry), 'на гирлянде новые координаты точки');
@@ -614,7 +626,7 @@ try {
   await udpSend([2, 0, 1, 10]);   // 110 светодиодов по UDP
   await until(() => state.ledAm === 110);
   await page.click('#cSave');
-  check(await until(async () => (await page.textContent('#toast')).includes('Число светодиодов изменилось')), 'число светодиодов изменилось: сохранение отклонено с понятным сообщением');
+  check(await until(async () => (await page.textContent('#toast')).includes('Кількість світлодіодів змінилася')), 'число светодиодов изменилось: сохранение отклонено с понятным сообщением');
   await udpSend([2, 0, 1, 20]);   // вернуть 120
   await until(() => state.ledAm === 120);
 
@@ -625,26 +637,26 @@ try {
   const spVals = [30, 28, 26, 24];
   for (let i = 0; i < 4; i++) await page.fill('#spN' + (i + 1), String(spVals[i]));
   check((await page.$$('#spRows input')).length === 4, 'четыре поля N1…N4');
-  check(await until(async () => (await page.textContent('#spInfo')).includes('последний ряд — остаток: 12')), 'подсказка: остаток 120 − 108 = 12 светодиодов в верхнем ряду');
+  check(await until(async () => (await page.textContent('#spInfo')).includes('останній ряд — залишок: 12')), 'подсказка: остаток 120 − 108 = 12 светодиодов в верхнем ряду');
   check(await page.isEnabled('#spBuild'), 'схему можно строить');
   await page.fill('#spN4', '60');   // 30 + 28 + 26 + 60 = 144 > 120
-  check(await until(async () => (await page.textContent('#spInfo')).includes('больше числа светодиодов')) && await page.isDisabled('#spBuild'), 'сумма рядов больше S: понятная ошибка, построить нельзя');
+  check(await until(async () => (await page.textContent('#spInfo')).includes('більша за кількість світлодіодів')) && await page.isDisabled('#spBuild'), 'сумма рядов больше S: понятная ошибка, построить нельзя');
   await page.fill('#spN4', '24');
   check(await until(async () => await page.isEnabled('#spBuild')), 'после исправления снова можно строить');
   await page.click('#spBuild');
-  check(await until(async () => (await page.textContent('#cInfo')).includes('несохранённые')), 'схема попала на карту как несохранённая правка');
+  check(await until(async () => (await page.textContent('#cInfo')).includes('незбережені')), 'схема попала на карту как несохранённая правка');
   check(await page.isEnabled('#cSave') && await page.isEnabled('#cUndo'), 'сохранить и отменить доступны');
   await page.click('#cUndo');
-  check(await until(async () => !(await page.textContent('#cInfo')).includes('несохранённые')), 'схему можно отменить, как любую правку');
+  check(await until(async () => !(await page.textContent('#cInfo')).includes('незбережені')), 'схему можно отменить, как любую правку');
   await page.click('#spBuild');
-  check(await until(async () => (await page.textContent('#cInfo')).includes('несохранённые')), 'построена заново');
+  check(await until(async () => (await page.textContent('#cInfo')).includes('незбережені')), 'построена заново');
   await page.click('#spFlip');
-  check(await until(async () => (await page.textContent('#cInfo')).includes('несохранённые')), 'переворот карты - несохранённая правка');
+  check(await until(async () => (await page.textContent('#cInfo')).includes('незбережені')), 'переворот карты - несохранённая правка');
   await page.click('#cUndo');
-  check(await until(async () => !(await page.textContent('#cInfo')).includes('несохранённые')), 'переворот можно отменить');
+  check(await until(async () => !(await page.textContent('#cInfo')).includes('незбережені')), 'переворот можно отменить');
   await page.click('#spBuild');
   await page.click('#cSave');
-  check(await until(async () => (await page.textContent('#toast')).includes('размер карты')), 'схема сохранена на гирлянду');
+  check(await until(async () => (await page.textContent('#toast')).includes('розмір карти')), 'схема сохранена на гирлянду');
   r = await api('GET', '/api/xy');
   const spPts = Array.from({ length: 120 }, (_, i) => ({ x: parseInt(r.json.xy.substr(i * 4, 2), 16), y: parseInt(r.json.xy.substr(i * 4 + 2, 2), 16) }));
   const spRows = [30, 28, 26, 24, 12];
@@ -670,12 +682,12 @@ try {
   check(await stateIs('mmw', Math.max(...spPts.map((q) => q.x)) - Math.min(...spPts.map((q) => q.x))), 'границы карты пересчитаны по новой схеме');
   await page.click('#spFlip');
   await page.click('#cSave');
-  check(await until(async () => (await page.textContent('#toast')).includes('размер карты')), 'перевёрнутая карта сохранена');
+  check(await until(async () => (await page.textContent('#toast')).includes('розмір карти')), 'перевёрнутая карта сохранена');
   r = await api('GET', '/api/xy');
   const flipY = (i) => parseInt(r.json.xy.substr(i * 4 + 2, 2), 16);
   check(flipY(0) === spYs[4] && flipY(119) === spYs[0], 'ряды зеркально поменялись местами');
   await page.reload();
-  await page.click('[data-tab=coords]');
+  await openTab(page, 'coords');
   check(await until(async () => (await page.$eval('#spN1', (e) => e.value)) === '30' && (await page.$eval('#spN4', (e) => e.value)) === '24'), 'введённые ряды запомнены в браузере');
   check(await fitsScreen(), 'вкладка «Координаты» со схемой помещается по ширине экрана 390 px');
   await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_spiral.png'), fullPage: true });
@@ -688,18 +700,18 @@ try {
   check(await until(async () => (await page.textContent('#hxInfo')).includes('gyvertwink_map')), 'чужой файл: понятное сообщение');
   check(await page.isDisabled('#hxBuild'), 'чужой файл: строить нельзя');
   await page.setInputFiles('#hxFile', hexPath);
-  check(await until(async () => (await page.textContent('#hxInfo')).includes('378 светодиодов') && (await page.textContent('#hxInfo')).includes('866 × 800 мм')), 'файл прочитан: 378 светодиодов, габариты 866 × 800 мм');
-  check((await page.textContent('#hxInfo')).includes('На гирлянде сейчас 120') && (await page.textContent('#hxInfo')).includes('изменено на 378 автоматически'), 'видно, что на гирлянде 120 светодиодов и число изменится автоматически');
+  check(await until(async () => (await page.textContent('#hxInfo')).includes('378 світлодіодів') && (await page.textContent('#hxInfo')).includes('866 × 800 мм')), 'файл прочитан: 378 светодиодов, габариты 866 × 800 мм');
+  check((await page.textContent('#hxInfo')).includes('На гірлянді зараз 120') && (await page.textContent('#hxInfo')).includes('автоматично зміниться на 378'), 'видно, что на гирлянде 120 светодиодов и число изменится автоматически');
   check(await page.isEnabled('#hxBuild'), 'число не совпадает, но в пределах 1000: строить можно');
   await page.click('#hxBuild');
   check(await stateIs('ledAm', 378), 'число светодиодов на гирлянде автоматически стало 378');
-  check(await until(async () => (await page.textContent('#cInfo')).includes('несохранённые')), 'схема попала на карту как несохранённая правка');
+  check(await until(async () => (await page.textContent('#cInfo')).includes('незбережені')), 'схема попала на карту как несохранённая правка');
   check(await until(async () => (await page.textContent('#toast')).includes('120 → 378')), 'сообщение: число светодиодов изменено 120 → 378');
   check(await page.evaluate(() => coords.pts.length === 378 && coords.under.length === 54), 'на карте 378 точек и контур из 54 рёбер');
   await page.uncheck('#hxOutline');
   await page.check('#hxOutline');
   await page.click('#cSave');
-  check(await until(async () => (await page.textContent('#toast')).includes('размер карты')), 'схема сохранена на гирлянду');
+  check(await until(async () => (await page.textContent('#toast')).includes('розмір карти')), 'схема сохранена на гирлянду');
   r = await api('GET', '/api/xy');
   const hexExpect = hexLib.layoutHexMap(hexLib.parseHexMap(fs.readFileSync(hexPath, 'utf8')).map).pts;
   let hexSame = r.json.n === 378;
@@ -730,8 +742,8 @@ try {
   // схема больше предела прошивки: предупреждение и построить нельзя
   const tooMany = JSON.stringify({ gyvertwink_map: 1, unit: 'mm', led_count: 1001, leds: Array.from({ length: 1001 }, (_, i) => [i, 0]) });
   await page.setInputFiles('#hxFile', { name: 'big.json', mimeType: 'application/json', buffer: Buffer.from(tooMany) });
-  check(await until(async () => (await page.textContent('#hxInfo')).includes('предел прошивки 1000')), 'схема на 1001 светодиод: понятное предупреждение о пределе');
-  check((await page.textContent('#toast')).includes('предел'), 'и всплывающее сообщение');
+  check(await until(async () => (await page.textContent('#hxInfo')).includes('межа прошивки 1000')), 'схема на 1001 светодиод: понятное предупреждение о пределе');
+  check((await page.textContent('#toast')).includes('межа'), 'и всплывающее сообщение');
   check(await page.isDisabled('#hxBuild') && state.ledAm === 378, 'построить такую схему нельзя, число светодиодов не менялось');
 
   console.log('масштаб карты');
@@ -817,17 +829,17 @@ try {
   await page.click('#spBuild');
   check(await until(() => page.evaluate(() => coords.zoom === 1 && coords.pan.x === 0)), 'новая схема показывается целиком: масштаб сброшен');
   await page.click('#cUndo');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await setNumber('#ledAm', 120);   // как было до проверки
   check(await stateIs('ledAm', 120), 'число светодиодов возвращено к 120');
-  await page.click('[data-tab=coords]');
-  await page.click('[data-tab=control]');
+  await openTab(page, 'coords');
+  await openTab(page, 'control');
   check(await stateIs('calib', 0), 'ушли с вкладки: подсветка выключена');
   check(await fitsScreen(), 'вкладка «Управление» по ширине помещается');
-  await page.click('[data-tab=coords]');
+  await openTab(page, 'coords');
   check(await fitsScreen(), 'вкладка «Координаты» помещается по ширине экрана 390 px');
   await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_coords.png'), fullPage: true });
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   jsErrors.length = 0;
 
 
@@ -836,15 +848,15 @@ try {
     const here = path.dirname(new URL(import.meta.url).pathname);
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gt-video-'));
     // ledAm = 120 и координаты - кольцо (см. выше). Серию запускаем из интерфейса, но видео синтезируем сами по параметрам из прошивки
-    await page.click('[data-tab=vcalib]');
-    check(await until(async () => (await page.textContent('#vEstimate')).includes('Светодиодов: 120')), 'оценка длительности серии показана');
+    await openTab(page, 'vcalib');
+    check(await until(async () => (await page.textContent('#vEstimate')).includes('Світлодіодів: 120')), 'оценка длительности серии показана');
     await page.fill('#vDelay', '2');
     await page.fill('#vStep', '120');
     await page.click('#vStart');
     check(await until(() => state.calib === 1), 'серия запущена: эффекты на гирлянде отключены');
-    check(await until(async () => (await page.textContent('#vStatus')).includes('Включай запись')), 'пока идёт пауза до начала, подсказка про запись');
+    check(await until(async () => (await page.textContent('#vStatus')).includes('Вмикай запис')), 'пока идёт пауза до начала, подсказка про запись');
     check(await page.isDisabled('#vStart') && !(await page.isDisabled('#vStop')), 'кнопка старта заблокирована, остановки доступна');
-    check(await until(async () => (await page.textContent('#vStatus')).includes('Вспышка') || (await page.textContent('#vStatus')).includes('тёмная пауза'), 6000), 'статус сменился на «вспышка/тёмная пауза»');
+    check(await until(async () => (await page.textContent('#vStatus')).includes('Спалах') || (await page.textContent('#vStatus')).includes('темна пауза'), 6000), 'статус сменился на «вспышка/тёмная пауза»');
     await page.click('#vStop');
     check(await stateIs('calib', 0), 'остановка вернула эффекты');
     check(await until(async () => !(await page.isDisabled('#vStart'))), 'кнопка старта снова доступна');
@@ -870,7 +882,7 @@ try {
     const dark = await mkVideo('dark', { no_leds: true, params: { n: p.n, step: 120, flash: p.flash, gap: p.gap, dark: p.dark, marker: p.marker, delay: 0 } });
     await page.setInputFiles('#vFile', dark);
     await page.click('#vAnalyze');
-    check(await until(async () => /Не найдена вспышка|неразличима/.test(await page.textContent('#vResult')), 180000), 'видео без вспышки: сообщение про маркер');
+    check(await until(async () => /Спалах-маркер не знайдено|нерозрізнимий/.test(await page.textContent('#vResult')), 180000), 'видео без вспышки: сообщение про маркер');
     check(await until(async () => !(await page.isDisabled('#vAnalyze')), 10000), 'после ошибки можно выбрать другое видео');
 
     // 2) нормальное видео: часть светодиодов вне кадра
@@ -880,31 +892,31 @@ try {
     await page.click('#vAnalyze');
     check(await until(async () => (await page.textContent('#vBar2')) !== null && (await page.$eval('#vBar2', (e) => parseInt(e.style.width) || 0)) > 10, 60000), 'идёт разбор: полоса прогресса двигается');
     check(await until(async () => (await page.$eval('#tab-coords', (e) => e.classList.contains('active'))), 240000), 'разбор закончен: открылась вкладка «Координаты»');
-    check((await page.textContent('#cInfo')).includes('несохранённые'), 'результат лежит в редакторе как несохранённая правка');
+    check((await page.textContent('#cInfo')).includes('незбережені'), 'результат лежит в редакторе как несохранённая правка');
     const infoText = await page.textContent('#cInfo');
-    check(infoText.includes('оценено по соседям: ' + hidden.length), 'светодиоды вне кадра помечены как оценённые (' + hidden.length + '); в сводке: «' + infoText + '»');
+    check(infoText.includes('оцінено за сусідами: ' + hidden.length), 'светодиоды вне кадра помечены как оценённые (' + hidden.length + '); в сводке: «' + infoText + '»');
     const got = await page.evaluate(() => coords.pts.map((q) => [q.x, q.y]));
     const bad = [];
     got.forEach((q, i) => { if (!hidden.includes(i) && (Math.abs(q[0] - truth[i][0]) > 1 || Math.abs(q[1] - truth[i][1]) > 1)) bad.push(i); });
     check(bad.length === 0, 'найденные светодиоды совпадают с настоящими с точностью до клетки сетки' + (bad.length ? ' (расхождения: ' + bad.slice(0, 10).join(',') + ')' : ''));
     check(Math.abs(got[60][0] - truth[60][0]) <= 3 && Math.abs(got[60][1] - truth[60][1]) <= 3, 'оценка спрятанного светодиода внутри цепочки близка к настоящему положению');
     await page.click('#cSave');
-    check(await until(async () => (await page.textContent('#toast')).includes('размер карты')), 'результат сохранён на гирлянду');
+    check(await until(async () => (await page.textContent('#toast')).includes('розмір карти')), 'результат сохранён на гирлянду');
     const saved = (await (await fetch(base + '/api/xy')).json()).xy;
     const dev = Array.from({ length: p.n }, (_, i) => [parseInt(saved.substr(i * 4, 2), 16), parseInt(saved.substr(i * 4 + 2, 2), 16)]);
     check(dev.every((q, i) => q[0] === got[i][0] && q[1] === got[i][1]), 'на гирлянде ровно те координаты, что показал редактор');
     check(await page.$eval('#vFile', (e) => e.files.length) === 1, 'файл остался выбранным');
 
     // 3) отмена разбора
-    await page.click('[data-tab=vcalib]');
+    await openTab(page, 'vcalib');
     await page.click('#vAnalyze');
     await until(async () => (await page.$eval('#vBar2', (e) => parseInt(e.style.width) || 0)) > 3, 60000);
     await page.click('#vCancel');
-    check(await until(async () => (await page.textContent('#vResult')).includes('Прервано'), 60000), 'отмена прерывает разбор');
+    check(await until(async () => (await page.textContent('#vResult')).includes('Перервано'), 60000), 'отмена прерывает разбор');
     check(await fitsScreen(), 'вкладка «Калибровка» помещается по ширине экрана 390 px');
     await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_vcalib.png'), fullPage: true });
     fs.rmSync(tmp, { recursive: true, force: true });
-    await page.click('[data-tab=control]');
+    await openTab(page, 'control');
     jsErrors.length = 0;
   }
 
@@ -921,11 +933,11 @@ try {
     lp.on('pageerror', (e) => lerrs.push(e.message));
     await lp.addInitScript(fakeCameraBridge, { W, H, pts, p: { n: p.n, flash: p.flash, gap: p.gap, dark: p.dark }, step: 120, delay: 2 });
     await lp.goto(base + '/');
-    await lp.click('[data-tab=vcalib]');
+    await openTab(lp, 'vcalib');
     check(await lp.isVisible('#liveCard'), 'в приложении карточка «Камера телефона» видна');
     check(await lp.isDisabled('#lvStart') && await lp.isHidden('#lvCanvas'), 'камера выключена: съёмка недоступна, кадра нет');
     await lp.click('#lvCam');
-    check(await until(async () => (await lp.textContent('#lvStatus')).includes('Разреши доступ')), 'пока система спрашивает разрешение, подсказка про доступ');
+    check(await until(async () => (await lp.textContent('#lvStatus')).includes('Дозволь доступ')), 'пока система спрашивает разрешение, подсказка про доступ');
     check(await until(async () => !(await lp.isDisabled('#lvStart')), 4000), 'камера включилась: съёмка доступна');
     check(await lp.isVisible('#lvCanvas'), 'кадр камеры показан');
     check(await until(async () => (await lp.$eval('#lvCanvas', (c) => c.width)) === W, 3000), 'размер холста совпал с кадром камеры');
@@ -937,7 +949,7 @@ try {
     check(await until(() => state.calib === 1, 6000), 'серия на гирлянде запущена кнопкой «Снять и разобрать»');
     check(await lp.isVisible('#lvCancel') && await lp.isDisabled('#lvStart') && await lp.isDisabled('#lvCam'), 'во время съёмки: доступна только отмена');
     check(await until(async () => await lp.$eval('#tab-coords', (e) => e.classList.contains('active')), 120000), 'запись разобрана: открылась вкладка «Координаты»');
-    check((await lp.textContent('#lvStatus')).includes('Найдено 120 из 120'), 'в строке состояния сводка: ' + (await lp.textContent('#lvStatus')));
+    check((await lp.textContent('#lvStatus')).includes('Знайдено світлодіодів: 120 з 120'), 'в строке состояния сводка: ' + (await lp.textContent('#lvStatus')));
     const got = await lp.evaluate(() => coords.pts.map((q) => [q.x, q.y]));
     const bad = [];
     got.forEach((q, i) => { if (Math.abs(q[0] - truth[i][0]) > 1 || Math.abs(q[1] - truth[i][1]) > 1) bad.push(i); });
@@ -946,31 +958,31 @@ try {
     check((await lp.evaluate(() => window.__cam.cleared)) >= 1, 'память записи освобождена');
 
     // отмена посреди серии
-    await lp.click('[data-tab=vcalib]');
+    await openTab(lp, 'vcalib');
     check(await lp.isVisible('#lvCanvas') && !(await lp.isDisabled('#lvStart')), 'после съёмки камера осталась включённой');
     await lp.click('#lvStart');
     check(await until(() => state.calib === 1, 6000), 'вторая серия запущена');
     await sleep(1500);
     await lp.click('#lvCancel');
-    check(await until(async () => (await lp.textContent('#lvStatus')).includes('Прервано'), 8000), 'отмена прерывает съёмку');
+    check(await until(async () => (await lp.textContent('#lvStatus')).includes('Перервано'), 8000), 'отмена прерывает съёмку');
     check(await until(() => state.calib === 0, 8000), 'отмена останавливает серию на гирлянде');
     check(await until(async () => !(await lp.isDisabled('#lvStart')), 4000), 'после отмены можно снимать снова');
 
     // уход с вкладки освобождает камеру
-    await lp.click('[data-tab=control]');
+    await openTab(lp, 'control');
     check(await until(async () => (await lp.evaluate(() => window.__cam.state)) === 'off', 3000), 'уход с вкладки выключает камеру');
     check(lerrs.length === 0, 'в консоли приложения нет ошибок' + (lerrs.length ? ': ' + lerrs.join(' | ') : ''));
     await lp.close();
-    await page.click('[data-tab=control]');
+    await openTab(page, 'control');
     jsErrors.length = 0;
   }
 
 
   console.log('вкладка «Прошивка» (обновление по WiFi)');
   {
-    await page.click('[data-tab=ota]');
+    await openTab(page, 'ota');
     check((await page.textContent('#otaVer')) === 'host', 'показана текущая версия');
-    check(await until(async () => (await page.textContent('#otaStatus')).includes('Окно закрыто')), 'окно закрыто: подсказка нажать кнопку три раза');
+    check(await until(async () => (await page.textContent('#otaStatus')).includes('Вікно закрите')), 'окно закрыто: подсказка нажать кнопку три раза');
     const notFw = Buffer.alloc(4096, 0x7f);
     const fw = Buffer.alloc(40000);
     for (let i = 0; i < fw.length; i++) fw[i] = (i * 131 + 7) & 255;
@@ -992,7 +1004,7 @@ try {
     // физическое действие: три нажатия кнопки
     server.stdin.write('BUTTON3\n');
     check(await stateIs('ota', 1), 'три нажатия кнопки открыли окно на гирлянде');
-    check(await until(async () => (await page.textContent('#otaStatus')).includes('Окно обновления открыто'), 5000), 'страница показала открытое окно с обратным отсчётом');
+    check(await until(async () => (await page.textContent('#otaStatus')).includes('Вікно оновлення відкрите'), 5000), 'страница показала открытое окно с обратным отсчётом');
     check(await until(async () => !(await page.isDisabled('#otaGo')), 3000), 'кнопка загрузки стала доступна');
     r = await fetch(base + '/update', { method: 'POST', body: mp() });
     check(r.status === 403, 'без заголовка страницы загрузка отклоняется даже при открытом окне');
@@ -1000,25 +1012,25 @@ try {
 
     page.once('dialog', (d) => d.accept());
     await page.click('#otaGo');
-    check(await until(async () => (await page.textContent('#otaResult')).includes('Прошивка записана'), 20000), 'загрузка завершена: прошивка записана');
+    check(await until(async () => (await page.textContent('#otaResult')).includes('Прошивку записано'), 20000), 'загрузка завершена: прошивка записана');
     await new Promise((resolve) => (server.exitCode !== null ? resolve() : server.once('exit', resolve)));
     check(fs.existsSync(otaOut) && Buffer.compare(fs.readFileSync(otaOut), fw) === 0, 'гирлянда получила файл побайтно без искажений (' + fw.length + ' байт)');
     await startServer();   // «перезагрузка»
-    check(await until(async () => (await page.textContent('#otaResult')).includes('Готово. Версия прошивки: host'), 30000), 'страница дождалась возвращения гирлянды и показала версию');
+    check(await until(async () => (await page.textContent('#otaResult')).includes('Готово. Версія прошивки: host'), 30000), 'страница дождалась возвращения гирлянды и показала версию');
     check(await stateIs('ota', 0), 'после обновления окно закрыто');
     await page.setInputFiles('#otaFile', path.join(tmp, 'firmware.bin'));
     check(await page.isDisabled('#otaGo'), 'повторная загрузка без новых трёх нажатий недоступна');
     check(await fitsScreen(), 'вкладка «Прошивка» помещается по ширине экрана 390 px');
     await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_ota.png'), fullPage: true });
     fs.rmSync(tmp, { recursive: true, force: true });
-    await page.click('[data-tab=control]');
+    await openTab(page, 'control');
     jsErrors.length = 0;
   }
 
-  await page.click('[data-tab=effects]');
+  await openTab(page, 'effects');
   check((await page.getAttribute('#tabs [data-tab=effects]', 'aria-selected')) === 'true' && (await page.getAttribute('#tabs [data-tab=control]', 'aria-selected')) === 'false', 'aria-selected переключается вместе с вкладкой');
   for (const tab of ['control', 'effects', 'scenes', 'sched', 'vcalib', 'coords', 'zones', 'strip', 'ota']) {
-    await page.click('[data-tab=' + tab + ']');
+    await openTab(page, tab);
     check(await fitsScreen(), 'вкладка «' + tab + '» помещается по ширине экрана 390 px');
   }
 
@@ -1027,8 +1039,8 @@ try {
   const stateWith = async (tok) => (await fetch(base + '/api/state', { headers: tok ? { 'X-GT-Token': tok } : {} })).status;
   const openWindow = async () => { server.stdin.write('BUTTON3\n'); check(await stateIs('ota', 1), 'три нажатия кнопки открыли окно'); };
   check((await authInfo()).on === 0 && (await stateWith('')) === 200, 'по умолчанию защиты нет: API открыт');
-  await page.click('[data-tab=ota]');
-  check(await until(async () => (await page.textContent('#gStatus')).includes('Защита выключена')), 'карточка защиты: выключена');
+  await openTab(page, 'ota');
+  check(await until(async () => (await page.textContent('#gStatus')).includes('Захист вимкнено')), 'карточка защиты: выключена');
   check(await page.isDisabled('#gSave'), 'пока окно закрыто, сохранить токен нельзя');
   await page.click('#gGen');
   const gen = await page.$eval('#gToken', (e) => e.value);
@@ -1054,19 +1066,19 @@ try {
     return typeof s.ledAm === 'number' && $('login').hidden && !guardUi.needed;
   }, gen), 'запрос, ушедший без токена, пока страница его сохраняла, повторяется с новым токеном; окно входа не показывается');
   check(await stateIs('ota', 0), 'после смены токена окно закрылось');
-  check(await until(async () => (await page.textContent('#gStatus')).includes('Защита включена')), 'карточка защиты: включена');
-  check((await page.textContent('#gHint')).includes('остаётся открытым'), 'предупреждение: управление по UDP пока открыто');
-  await page.click('[data-tab=control]');
+  check(await until(async () => (await page.textContent('#gStatus')).includes('Захист увімкнено')), 'карточка защиты: включена');
+  check((await page.textContent('#gHint')).includes('лишається відкритим'), 'предупреждение: управление по UDP пока открыто');
+  await openTab(page, 'control');
   await setRange('#bright', 55);
   check(await stateIs('bright', 55), 'эта страница знает новый токен и продолжает управлять');
   await page.reload();
-  check(await until(async () => (await page.textContent('#conn')) === 'на связи'), 'после перезагрузки страница входит сама (токен запомнен в браузере)');
+  check(await until(async () => (await page.textContent('#conn')) === 'на зв’язку'), 'после перезагрузки страница входит сама (токен запомнен в браузере)');
   check(await page.isHidden('#login'), 'окно входа не показано');
 
   // UDP: приложение без токена; по умолчанию работает, после закрытия - нет
   await udpSend([2, 2, 66]);
   check(await stateIs('bright', 66), 'UDP при включённом токене по умолчанию работает (для приложения)');
-  await page.click('[data-tab=ota]');
+  await openTab(page, 'ota');
   await page.check('#gUdp');
   check(await until(async () => (await authInfo(gen)).udpLock === 1), 'управление по UDP закрыто со страницы (нужен только токен, окно не нужно)');
   await udpSend([2, 2, 99]);
@@ -1086,12 +1098,12 @@ try {
   check((await page.textContent('#loginMsg')).includes('8–32'), 'слишком короткий токен отклонён на странице');
   await page.fill('#loginToken', 'wrong-token-1234');
   await page.click('#loginGo');
-  check(await until(async () => (await page.textContent('#loginMsg')).includes('Неверный токен')), 'неверный токен: сообщение');
+  check(await until(async () => (await page.textContent('#loginMsg')).includes('Неправильний токен')), 'неверный токен: сообщение');
   check(await page.isVisible('#login') && (await page.evaluate(() => localStorage.getItem('gt-token') || '')) === '', 'вход остаётся, неверный токен не запоминается');
   await page.fill('#loginToken', gen);
   await page.click('#loginGo');
   check(await until(async () => await page.isHidden('#login')), 'верный токен: вход выполнен');
-  check(await until(async () => (await page.textContent('#conn')) === 'на связи'), 'после входа страница работает');
+  check(await until(async () => (await page.textContent('#conn')) === 'на зв’язку'), 'после входа страница работает');
   check((await page.evaluate(() => localStorage.getItem('gt-token'))) === gen, 'токен запомнен');
 
   // токен сменили с другого устройства: страница не засыпает гирлянду неверными запросами, а просит войти
@@ -1118,12 +1130,12 @@ try {
   check((await stateWith('')) === 200, 'после снятия защиты API снова открыт');
   await page.evaluate(() => localStorage.removeItem('gt-token'));
   await page.reload();
-  check(await until(async () => (await page.textContent('#conn')) === 'на связи'), 'страница работает без токена');
-  await page.click('[data-tab=ota]');
-  check(await until(async () => (await page.textContent('#gStatus')).includes('Защита выключена')), 'карточка защиты: выключена');
+  check(await until(async () => (await page.textContent('#conn')) === 'на зв’язку'), 'страница работает без токена');
+  await openTab(page, 'ota');
+  check(await until(async () => (await page.textContent('#gStatus')).includes('Захист вимкнено')), 'карточка защиты: выключена');
   check(await page.isHidden('#login'), 'вход не показан');
   await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_guard.png'), fullPage: true });
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   jsErrors.length = 0;
 
   console.log('внутри приложения для Android');
@@ -1143,7 +1155,7 @@ try {
   check(!preflight.headers.get('access-control-allow-origin'), 'на CORS-предзапрос разрешение не выдаётся');
 
   await page.screenshot({ path: process.env.GT_SHOT || '/tmp/gt_web_effects.png', fullPage: true });
-  await page.click('[data-tab=control]');
+  await openTab(page, 'control');
   await page.screenshot({ path: (process.env.GT_SHOT || '/tmp/gt_web_effects.png').replace('.png', '_control.png'), fullPage: true });
 
   check(jsErrors.length === 0, 'в консоли браузера нет ошибок' + (jsErrors.length ? ': ' + jsErrors.join(' | ') : ''));

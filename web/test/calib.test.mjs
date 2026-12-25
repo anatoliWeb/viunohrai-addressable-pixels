@@ -145,12 +145,12 @@ test('analyzeVideo: ошибки понятны - нет вспышки, сли�
   const noMarker = makeVideo({ markerVisible: false, distract: false, noise: 0.5, truth: truthPositions(P.n, Array.from({ length: P.n }, (_, i) => i)) });
   await assert.rejects(calib.analyzeVideo(noMarker.sample, noMarker.duration, P), (e) => e instanceof calib.CalibError && /маркер/i.test(e.message));
   const v = makeVideo({});
-  await assert.rejects(calib.analyzeVideo(v.sample, 3, P), (e) => /слишком короткое/.test(e.message));
+  await assert.rejects(calib.analyzeVideo(v.sample, 3, P), (e) => /закоротке/.test(e.message));
   const dark = makeVideo({ truth: truthPositions(P.n, Array.from({ length: P.n }, (_, i) => i)), markerVisible: true });
   await assert.rejects(calib.analyzeVideo(dark.sample, dark.duration, P), calib.CalibError);   // ничего не светится в кадре
   const abort = { aborted: false };
   const w = makeVideo({});
-  await assert.rejects(calib.analyzeVideo(w.sample, w.duration, P, (stage, done) => { if (stage === 'leds' && done > 5) abort.aborted = true; }, abort), /Прервано/);
+  await assert.rejects(calib.analyzeVideo(w.sample, w.duration, P, (stage, done) => { if (stage === 'leds' && done > 5) abort.aborted = true; }, abort), /Перервано/);
 });
 
 test('analyzeVideo: чёрные первые кадры ролика не принимаются за маркер', async () => {

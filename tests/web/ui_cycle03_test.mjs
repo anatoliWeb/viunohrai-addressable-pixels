@@ -10,6 +10,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+// вкладки из меню «Ещё» скрыты, пока меню закрыто
+async function openTab(page, name) {
+  const button = '#tabs [data-tab=' + name + ']';
+  if (!(await page.isVisible(button))) await page.click('#moreBtn');
+  await page.click(button);
+}
+
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
@@ -61,7 +68,7 @@ page.on('request', (r) => {
 page.on('requestfinished', (r) => { if (r.url().includes('/api/effect?')) active--; });
 const posts = (p) => requests.filter((r) => r.method === 'POST' && r.url === p);
 
-const tab = (name) => page.click('[data-tab=' + name + ']');
+const tab = (name) => openTab(page, name);
 const text = (sel) => page.textContent(sel);
 const value = (sel) => page.$eval(sel, (e) => e.value);
 const listNumbers = () => page.$$eval('#effList button', (all) => all.map((b) => Number(b.dataset.n)));
@@ -97,7 +104,7 @@ async function layout(name) {
 
 try {
   await page.goto(base + '/');
-  check(await until(async () => (await text('#conn')) === 'на связи'), 'страница на связи');
+  check(await until(async () => (await text('#conn')) === 'на зв’язку'), 'страница на связи');
 
   console.log('каталог эффектов');
   await tab('effects');
@@ -133,9 +140,9 @@ try {
     return (await page.isVisible('#effScaleRow')) ? text('#effScale-label') : null;
   };
   check((await scaleAt(0)) === 'Масштаб', 'градиент: «Масштаб»');
-  check((await scaleAt(22)) === 'Плотность', 'звёзды: «Плотность»');
+  check((await scaleAt(22)) === 'Щільність', 'звёзды: «Плотность»');
   check((await scaleAt(29)) === null, 'дыхание Pixel Lab: регулятора масштаба нет');
-  check((await scaleAt(30)) === 'Хвост', 'комета: «Хвост»');
+  check((await scaleAt(30)) === 'Хвіст', 'комета: «Хвост»');
   check(await page.isHidden('#fire2Box'), 'настройки формы огня скрыты');
   await scaleAt(28);
   check(await page.isVisible('#fire2Box'), 'у «Огня v2» они видны');
@@ -154,6 +161,7 @@ try {
   check(posts('/api/set').length === 1 && posts('/api/set')[0].body === 'bright=90', 'яркость: 30 событий → один запрос');
 
   console.log('диагностика');
+  await tab('device');
   await page.uncheck('#diagAuto');
   const frozen = await text('#diagLed');
   await post('/api/set', { ledAm: 77 });
@@ -213,13 +221,13 @@ try {
   check(await until(async () => (await text('#plActive')).startsWith('24.'), 5000), 'смена на гирлянде видна без действий на странице');
 
   const slot = (k) => `#plSlotList > li:nth-child(${k + 1})`;
-  const openOv = (k) => page.click(`${slot(k)} .pl-slot-head button:has-text("Параметры")`);
+  const openOv = (k) => page.click(`${slot(k)} .pl-slot-head button:has-text("Параметри")`);
   const ovLabels = (k) => page.$$eval(`${slot(k)} .pl-slot-ov label`, (all) => all.map((l) => l.textContent).join('|'));
-  check((await ovLabels(1)).includes('скорость') && !/масштаб|направление/.test(await ovLabels(1)), 'слот с эффектом 29: без масштаба и направления');
-  check(!(await ovLabels(2)).includes('цвет') && (await ovLabels(2)).includes('направление'), 'слот с огнём: без цвета, с направлением');
-  check((await ovLabels(3)).includes('хвост'), 'слот с кометой: «хвост»');
+  check((await ovLabels(1)).includes('швидкість') && !/масштаб|напрямок/.test(await ovLabels(1)), 'слот с эффектом 29: без масштаба и направления');
+  check(!(await ovLabels(2)).includes('колір') && (await ovLabels(2)).includes('напрямок'), 'слот с огнём: без цвета, с направлением');
+  check((await ovLabels(3)).includes('хвіст'), 'слот с кометой: «хвост»');
   await openOv(0);
-  const colorSlider = `${slot(0)} input[aria-label="Красный"]`;
+  const colorSlider = `${slot(0)} input[aria-label="Червоний"]`;
   check(await page.isDisabled(colorSlider), 'ползунки цвета неактивны без переопределения');
   await page.check('#plOvColor0');
   check(await until(async () => (await playlist()).slots[0].ovF === 8) && await until(async () => !(await page.isDisabled(colorSlider))), 'переопределение цвета включено');
@@ -240,7 +248,7 @@ try {
   check(await until(async () => (await value(`${slot(1)} input[type=number]`)) === '9'), 'неверная длительность: поле возвращается к значению гирлянды');
 
   answer(true);
-  await page.click(`${slot(0)} button:has-text("Удалить")`);
+  await page.click(`${slot(0)} button:has-text("Видалити")`);
   check(await until(async () => (await playlist()).count === 3), 'слот удалён');
   check(await until(async () => (await page.$$('#plSlotList > li')).length === 3 && (await page.isHidden(`${slot(0)} .pl-slot-ov`))), 'раскрытая панель не переехала на соседний слот');
 
@@ -249,7 +257,7 @@ try {
   try { presets = JSON.parse(raw).presets; } catch (e) { /* проверка ниже */ }
   check(presets !== null, 'прошивка отдаёт список пресетов корректным JSON' + (presets ? '' : ': ' + raw.slice(-90)));
   if (!presets) {
-    check(await until(async () => (await text('#plPresetError')).includes('не получен')) && await page.isDisabled('#plPresetBtn'), 'страница сообщает о повреждённом списке пресетов');
+    check(await until(async () => (await text('#plPresetError')).includes('не отримано')) && await page.isDisabled('#plPresetBtn'), 'страница сообщает о повреждённом списке пресетов');
     // дальше проверяется страница с исправным списком: применяет пресет настоящая прошивка
     presets = [{ i: 0, name: 'Універсальний', mode: 2, count: 4 }, { i: 1, name: 'Спокійний', mode: 2, count: 3 }];
     await page.route('**/api/zones/playlist/presets', (route) => route.fulfill({ json: { presets } }));
@@ -275,7 +283,7 @@ try {
 
   console.log('участки');
   await tab('strip');
-  check(await until(async () => (await text('#segWarn')).startsWith('Участков нет')), 'без участков: общий порядок');
+  check(await until(async () => (await text('#segWarn')).startsWith('Ділянок немає')), 'без участков: общий порядок');
   check((await page.$$eval('#segOrder option', (o) => o.map((x) => x.textContent))).join() === 'RGB,RBG,GRB,GBR,BRG,BGR', 'все 6 порядков');
   const segments = async () => (await get('/api/segments')).segments;
   const addSegment = async (name, start, end, order) => {
@@ -290,12 +298,12 @@ try {
   check(await until(async () => (await segments()).length === 1), 'участок создан');
   check((await segments())[0].start === 0 && (await segments())[0].end === 99, 'на странице с 1, в прошивке с 0');
   await addSegment('Пересекает', 100, 150, 1);
-  check(await until(async () => (await text('#segHint')).includes('Пересекается с участком «Низ» (1–100)')), 'пересечение: понятное сообщение');
+  check(await until(async () => (await text('#segHint')).includes('Перетинається з ділянкою «Низ» (1–100)')), 'пересечение: понятное сообщение');
   check((await segments()).length === 1, 'участок не создан');
   await page.fill('#segStart', '200');
   await page.fill('#segEnd', '101');
   await page.click('#segSave');
-  check((await text('#segHint')).includes('не больше последнего'), 'начало больше конца');
+  check((await text('#segHint')).includes('не більшим за останній'), 'начало больше конца');
   await page.click('#segCancel');
   await page.click('#segAdd');
   await page.fill('#segName', 'Середина');
@@ -319,31 +327,32 @@ try {
   await tab('control');
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); d.accept(); });
+  await tab('device');
   await page.fill('#ledAm', '300');
   await page.dispatchEvent('#ledAm', 'change');
-  check(await until(async () => (await get('/api/state')).ledAm === 300) && asked.includes('участки: 1'), 'согласие: изменено после предупреждения');
+  check(await until(async () => (await get('/api/state')).ledAm === 300) && asked.includes('ділянки: 1'), 'согласие: изменено после предупреждения');
   check((await segments()).length === 3, 'участки не удалены');
   await tab('strip');
-  check(await until(async () => (await text('#segWarn')).includes('«Верх» (401–450) выходит за 300')), 'предупреждение об участке за пределом');
+  check(await until(async () => (await text('#segWarn')).includes('«Верх» (401–450) виходить за межу 300')), 'предупреждение об участке за пределом');
   await post('/api/set', { ledAm: 450 });
   await until(async () => (await value('#cfgLedAm')) === '450', 5000);
 
   console.log('проверка цветов');
   const test = () => get('/api/ledtest');
-  check((await text('#ltColorName')) === 'ТЕСТ НЕ ИДЁТ' && (await value('#ltBright')) === '10', 'до запуска: тест не идёт, яркость 10%');
+  check((await text('#ltColorName')) === 'ТЕСТ НЕ ЙДЕ' && (await value('#ltBright')) === '10', 'до запуска: тест не идёт, яркость 10%');
   await page.selectOption('#ltTarget', 'seg1');
   await page.click('#ltColor2');
-  check(await until(async () => (await text('#ltColorName')) === 'СИНИЙ'), 'крупное название ожидаемого цвета');
+  check(await until(async () => (await text('#ltColorName')) === 'СИНІЙ'), 'крупное название ожидаемого цвета');
   let info = await text('#ltInfo');
-  check(info.includes('должен светиться СИНИЙ') && info.includes('101–200') && info.includes('GBR') && info.includes('Цвет 3 из 5'), 'диапазон, порядок и шаг: ' + info);
+  check(info.includes('має світитися СИНІЙ') && info.includes('101–200') && info.includes('GBR') && info.includes('Колір 3 з 5'), 'диапазон, порядок и шаг: ' + info);
   check((await page.$eval('#ltSwatch', (e) => e.style.background)).includes('0, 0, 255'), 'образец цвета');
-  check((await text('#ltStatus')) === 'Команда принята контроллером.', 'статус команды');
+  check((await text('#ltStatus')) === 'Контролер прийняв команду.', 'статус команды');
   check((await test()).targetType === 1 && (await test()).a === 1, 'прошивка: выбран участок');
   check(await page.isVisible('#testBanner'), 'плашка о проверке');
   await page.click('#ltNext');
-  check(await until(async () => (await text('#ltColorName')) === 'БЕЛЫЙ'), 'следующий цвет');
+  check(await until(async () => (await text('#ltColorName')) === 'БІЛИЙ'), 'следующий цвет');
   await page.click('#ltPrev');
-  check(await until(async () => (await text('#ltColorName')) === 'СИНИЙ'), 'предыдущий цвет');
+  check(await until(async () => (await text('#ltColorName')) === 'СИНІЙ'), 'предыдущий цвет');
   requests = [];
   await drag('#ltBright', 40);
   await sleep(600);
@@ -364,13 +373,13 @@ try {
   await tab('strip');
   await until(async () => (await page.$$('#segList li')).length === 3);
   await page.route('**/api/ledtest', (route) => route.fulfill({ json: { mode: 2, targetType: 1, a: 1, b: 0, color: 1, brightPct: 40, stepMs: 2500, paused: 0 } }));
-  check(await until(async () => (await text('#ltColorName')) === 'ЗЕЛЁНЫЙ'), 'смена цвета на гирлянде отражается на странице');
+  check(await until(async () => (await text('#ltColorName')) === 'ЗЕЛЕНИЙ'), 'смена цвета на гирлянде отражается на странице');
   await page.route('**/api/ledtest', (route) => route.abort());
-  check(await until(async () => (await text('#ltStatus')).startsWith('Нет ответа')), 'нет связи: статус сообщает об этом');
+  check(await until(async () => (await text('#ltStatus')).startsWith('Контролер не відповідає')), 'нет связи: статус сообщает об этом');
   await page.unroute('**/api/ledtest');
   await page.route('**/api/ledtest/stop', (route) => route.fulfill({ status: 500, json: {} }));
   await page.click('#ltStop');
-  check(await until(async () => (await text('#ltStatus')).startsWith('Команда не выполнена')), 'ошибка команды показана');
+  check(await until(async () => (await text('#ltStatus')).startsWith('Команду не виконано')), 'ошибка команды показана');
   await page.unroute('**/api/ledtest/stop');
   await page.click('#testBannerStop');
   check(await until(async () => (await test()).mode === 0 && (await page.isHidden('#testBanner'))), 'остановка из плашки');
@@ -381,11 +390,11 @@ try {
   console.log('границы участков');
   await page.selectOption('#bndSeg', '1');
   await page.click('#bndFirst');
-  check(await until(async () => (await text('#bndLedNow')).includes('светодиод 101')), 'первый LED участка');
+  check(await until(async () => (await text('#bndLedNow')).includes('світлодіод 101')), 'первый LED участка');
   await page.click('#bndLast');
-  check(await until(async () => (await text('#bndLedNow')).includes('светодиод 200')), 'последний LED');
+  check(await until(async () => (await text('#bndLedNow')).includes('світлодіод 200')), 'последний LED');
   await page.click('#bndNext');
-  check(await until(async () => (await text('#bndLedNow')).includes('светодиод 201')) && (await test()).a === 200, 'шаг вперёд');
+  check(await until(async () => (await text('#bndLedNow')).includes('світлодіод 201')) && (await test()).a === 200, 'шаг вперёд');
   await page.click('#bndPrev');
   check(await until(async () => (await test()).a === 199), 'шаг назад');
   await page.fill('#bndLed', '401');
@@ -395,7 +404,7 @@ try {
   check(await until(async () => (await text('#ltInfo')).includes('101–200') && (await test()).targetType === 1), 'весь участок');
   await page.selectOption('#bndSegB', '2');
   await page.click('#bndAlt');
-  check(await until(async () => (await test()).mode === 3) && await until(async () => (await text('#ltInfo')).includes('«Центр» (101–200) и «Верх» (401–450)')), 'чередование соседних участков');
+  check(await until(async () => (await test()).mode === 3) && await until(async () => (await text('#ltInfo')).includes('«Центр» (101–200) і «Верх» (401–450)')), 'чередование соседних участков');
   await page.click('#ltStop');
   await until(async () => (await test()).mode === 0);
 
@@ -412,7 +421,7 @@ try {
   };
   await page.selectOption('#wizSeg', '1');
   await start();
-  check((await text('#wizQuestion')).includes('Канал 1 из 3') && (await text('#wizQuestion')).includes('101–200'), 'первый канал');
+  check((await text('#wizQuestion')).includes('Канал 1 з 3') && (await text('#wizQuestion')).includes('101–200'), 'первый канал');
   check(await page.isDisabled('#ltColor0') && await page.isDisabled('#bndFirst'), 'во время определения ручная проверка выключена');
   await reply(2);
   await until(async () => (await text('#wizQuestion')).includes('Канал 2'));
@@ -426,7 +435,7 @@ try {
   await page.click('#wizYes');
   check(await until(async () => (await segments())[1].order === 4), 'после подтверждения порядок участка сохранён');
   check((await segments()).length === 3 && (await wiz()).step === 0, 'участок тот же, мастер завершён');
-  check(await until(async () => (await text('#wizResult')).includes('Сохранён порядок BRG')), 'сообщение о сохранении');
+  check(await until(async () => (await text('#wizResult')).includes('Збережено порядок BRG')), 'сообщение о сохранении');
 
   await start();
   await reply(1);
@@ -438,17 +447,17 @@ try {
   await start();
   await reply(0);
   await reply(0);
-  check(await until(async () => (await text('#wizResult')).includes('дважды')), 'повтор цвета: сообщение');
+  check(await until(async () => (await text('#wizResult')).includes('двічі')), 'повтор цвета: сообщение');
   await start();
   await reply(3);
-  check(await until(async () => (await text('#wizResult')).includes('не светится')), '«Не светится»: сообщение');
+  check(await until(async () => (await text('#wizResult')).includes('не світиться')), '«Не светится»: сообщение');
   await start();
   await page.click('#wizCancel');
   check(await until(async () => (await wiz()).step === 0 && (await page.isVisible('#wizIdle'))), 'отмена');
   await page.route('**/api/wizard', (route) => route.fulfill({ json: { step: 2, channel: 3, start: 100, end: 199, proposedOrder: 1 } }));
   await tab('control');
   await tab('strip');
-  check(await until(() => page.isVisible('#wizConfirm')) && await page.isDisabled('#wizYes') && (await text('#wizCheck')).includes('тайм-ауту'), 'контрольный тест погас: сохранить нельзя');
+  check(await until(() => page.isVisible('#wizConfirm')) && await page.isDisabled('#wizYes') && (await text('#wizCheck')).includes('тайм-аутом'), 'контрольный тест погас: сохранить нельзя');
   await page.unroute('**/api/wizard');
   await tab('control');
   await tab('strip');
@@ -469,7 +478,7 @@ try {
         await openZone(0);
         await page.selectOption('#plMode', '2');
         await until(async () => (await page.$$('#plSlotList > li')).length > 0);
-        await page.click('#plSlotList > li:first-child .pl-slot-head button:has-text("Параметры")');
+        await page.click('#plSlotList > li:first-child .pl-slot-head button:has-text("Параметри")');
       }
       if (name === 'strip') { await page.click('#segList li:first-child .edit'); await page.click('#ltColor0'); }
       await sleep(400);

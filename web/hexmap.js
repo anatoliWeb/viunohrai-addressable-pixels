@@ -22,36 +22,36 @@ function parseHexMap(text, limit) {
   try {
     d = JSON.parse(text);
   } catch (e) {
-    return { error: 'Файл не читается как JSON: ' + e.message };
+    return { error: 'Файл не читається як JSON: ' + e.message };
   }
-  if (!d || typeof d !== 'object' || Array.isArray(d)) return { error: 'В файле должен быть JSON-объект.' };
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return { error: 'У файлі має бути JSON-об’єкт.' };
   if (d.gyvertwink_map === undefined) {
-    return { error: 'Это не файл экспорта для GyverTwink (нет поля gyvertwink_map). В Hex Router Designer нажми «Экспорт для GyverTwink».' };
+    return { error: 'Це не файл експорту для GyverTwink (немає поля gyvertwink_map). У Hex Router Designer натисни «Экспорт для GyverTwink».' };
   }
   if (d.gyvertwink_map !== HEXMAP_FORMAT) {
-    return { error: 'Версия формата ' + String(d.gyvertwink_map) + ' не поддерживается (нужна ' + HEXMAP_FORMAT + '). Обнови страницу гирлянды или Designer.' };
+    return { error: 'Версія формату ' + String(d.gyvertwink_map) + ' не підтримується (потрібна ' + HEXMAP_FORMAT + '). Онови сторінку гірлянди або Designer.' };
   }
-  if (d.unit !== 'mm') return { error: 'Единицы измерения должны быть миллиметрами (unit: "mm").' };
-  if (!Array.isArray(d.leds) || d.leds.length < 1) return { error: 'В файле нет светодиодов (leds).' };
-  if (d.leds.length > HEXMAP_HARD_LIMIT) return { error: 'Слишком много светодиодов в файле: ' + d.leds.length + '.' };
+  if (d.unit !== 'mm') return { error: 'Одиниці виміру мають бути міліметрами (unit: "mm").' };
+  if (!Array.isArray(d.leds) || d.leds.length < 1) return { error: 'У файлі немає світлодіодів (leds).' };
+  if (d.leds.length > HEXMAP_HARD_LIMIT) return { error: 'Забагато світлодіодів у файлі: ' + d.leds.length + '.' };
   if (limit && d.leds.length > limit) {
-    return { error: 'В схеме ' + d.leds.length + ' светодиодов, а предел прошивки ' + limit + '.' };
+    return { error: 'У схемі ' + d.leds.length + ' світлодіодів, а межа прошивки ' + limit + '.' };
   }
   if (!Number.isInteger(d.led_count) || d.led_count !== d.leds.length) {
-    return { error: 'led_count (' + String(d.led_count) + ') не совпадает с числом точек в leds (' + d.leds.length + '): файл повреждён.' };
+    return { error: 'led_count (' + String(d.led_count) + ') не збігається з кількістю точок у leds (' + d.leds.length + '): файл пошкоджений.' };
   }
   for (let i = 0; i < d.leds.length; i++) {
     const p = d.leds[i];
     if (!Array.isArray(p) || p.length !== 2 || !hmFinite(p[0]) || !hmFinite(p[1])) {
-      return { error: 'Светодиод ' + (i + 1) + ': нужны два числа [x, y] в миллиметрах.' };
+      return { error: 'Світлодіод ' + (i + 1) + ': потрібні два числа [x, y] у міліметрах.' };
     }
   }
   let outline = [];
   if (d.outline !== undefined) {
-    if (!Array.isArray(d.outline) || d.outline.length > HEXMAP_HARD_LIMIT) return { error: 'outline должен быть списком отрезков [x1, y1, x2, y2].' };
+    if (!Array.isArray(d.outline) || d.outline.length > HEXMAP_HARD_LIMIT) return { error: 'outline має бути списком відрізків [x1, y1, x2, y2].' };
     for (let i = 0; i < d.outline.length; i++) {
       const s = d.outline[i];
-      if (!Array.isArray(s) || s.length !== 4 || !s.every(hmFinite)) return { error: 'Отрезок контура ' + (i + 1) + ': нужны четыре числа [x1, y1, x2, y2].' };
+      if (!Array.isArray(s) || s.length !== 4 || !s.every(hmFinite)) return { error: 'Відрізок контуру ' + (i + 1) + ': потрібні чотири числа [x1, y1, x2, y2].' };
     }
     outline = d.outline.map((s) => s.slice());
   }
@@ -100,7 +100,7 @@ function layoutHexMap(map) {
     steps.sort((a, c) => a - c);
     const med = steps[Math.floor(steps.length / 2)] * s;
     if (med < HEXMAP_MIN_STEP) {
-      warnings.push('Схема очень крупная для сетки 256 × 256: шаг между светодиодами меньше ' + HEXMAP_MIN_STEP + ' единицы, соседние точки могут слипаться.');
+      warnings.push('Схема завелика для сітки 256 × 256: крок між світлодіодами менший за ' + HEXMAP_MIN_STEP + ' одиниці, сусідні точки можуть злипатися.');
     }
   }
   return { pts, outline, scale: s, warnings };

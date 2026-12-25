@@ -55,10 +55,10 @@ test('градусы -> сотые доли: границы, запятая, м�
 });
 
 test('подпись на сегодня: выключено, нет времени, есть события, нет события в этот день', () => {
-  assert.equal(app.todayText({ en: 0 }), 'Расписание выключено.');
-  assert.match(app.todayText({ en: 1, synced: 0 }), /не работает/);
-  assert.equal(app.todayText({ en: 1, synced: 1, onAt: 1080, offAt: 1380 }), 'Сегодня: включится в 18:00, выключится в 23:00.');
-  assert.match(app.todayText({ en: 1, synced: 1, onAt: -1, offAt: 1380 }), /включится: сегодня нет/);
+  assert.equal(app.todayText({ en: 0 }), 'Розклад вимкнено.');
+  assert.match(app.todayText({ en: 1, synced: 0 }), /не працює/);
+  assert.equal(app.todayText({ en: 1, synced: 1, onAt: 1080, offAt: 1380 }), 'Сьогодні: увімкнеться о 18:00, вимкнеться о 23:00.');
+  assert.match(app.todayText({ en: 1, synced: 1, onAt: -1, offAt: 1380 }), /увімкнеться: сьогодні немає/);
 });
 
 test('токен: проверка допустимых символов и длины (как в прошивке)', () => {

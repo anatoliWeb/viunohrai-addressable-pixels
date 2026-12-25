@@ -78,11 +78,11 @@ test('fitBytes: обрезка по границе символа UTF-8', () => 
 });
 
 test('describeError: понятные сообщения', () => {
-  assert.match(app.describeError('bright', 400), /яркость/);
-  assert.match(app.describeError('forbidden', 403), /отклонён/);
-  assert.match(app.describeError('count', 409), /Число светодиодов изменилось/);
+  assert.match(app.describeError('bright', 400), /яскравість/);
+  assert.match(app.describeError('forbidden', 403), /відхилив/);
+  assert.match(app.describeError('count', 409), /Кількість світлодіодів змінилася/);
   assert.match(app.describeError('fs', 500), /флеш/);
-  assert.equal(app.describeError('', 500), 'Ошибка 500');
+  assert.equal(app.describeError('', 500), 'Помилка 500');
 });
 
 // ---- масштаб карты: колесо мыши и два пальца ----

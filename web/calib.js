@@ -144,12 +144,12 @@ class CalibError extends Error {}
 // duration - длина видео в секундах; onProgress(этап, сделано, всего); abort.aborted - прервать.
 async function analyzeVideo(sample, duration, params, onProgress, abort) {
   const note = onProgress || (() => {});
-  const stop = () => { if (abort && abort.aborted) throw new CalibError('Прервано'); };
+  const stop = () => { if (abort && abort.aborted) throw new CalibError('Перервано'); };
   const flash = params.flash / 1000;
   const gap = params.gap / 1000;
   const seq = (params.n * params.step) / 1000;
   const need = flash + gap + seq;
-  if (!(duration > need + 0.5)) throw new CalibError('Видео слишком короткое: нужно хотя бы ' + (need + 0.5).toFixed(0) + ' с, а в ролике ' + duration.toFixed(0) + ' с');
+  if (!(duration > need + 0.5)) throw new CalibError('Відео закоротке: потрібно хоча б ' + (need + 0.5).toFixed(0) + ' с, а в ролику ' + duration.toFixed(0) + ' с');
 
   // 1. маркер: ищем начало и конец вспышки грубым шагом 0.1 с
   const dt = 0.1;
@@ -177,13 +177,13 @@ async function analyzeVideo(sample, duration, params, onProgress, abort) {
     scores[k] = P[k] + N[k + fk];
     if (k * dt <= tMax && scores[k] > bestScore) { bestScore = scores[k]; best = k; }
   }
-  if (best < 0) throw new CalibError('Не найдена вспышка-маркер. Убедись, что запись началась до старта серии и гирлянда в кадре.');
+  if (best < 0) throw new CalibError('Спалах-маркер не знайдено. Переконайся, що запис почався до старту серії, а гірлянда в кадрі.');
   // "выразительность": превышение лучшей пары над фоном (медианой) к превышению второй по силе пары вне окна ±1 с
   const floor = medianOf(scores.subarray(k0 + 1, K - fk));
   let second = floor;
   for (let k = k0 + 1; k + fk < K; k++) if (Math.abs(k - best) * dt > 1.0) second = Math.max(second, scores[k]);
   const markerConf = (bestScore - floor) / Math.max(second - floor, 0.02);
-  if (bestScore - floor < 0.05 || markerConf < 3) throw new CalibError('Вспышка-маркер неразличима на видео (уверенность ' + markerConf.toFixed(1) + '). В кадре должна быть заметная часть гирлянды, в комнате темно, камера неподвижна.');
+  if (bestScore - floor < 0.05 || markerConf < 3) throw new CalibError('Спалах-маркер нерозрізнимий на відео (упевненість ' + markerConf.toFixed(1) + '). У кадрі має бути помітна частина гірлянди, у кімнаті темно, камера нерухома.');
 
   // 2. уточняем фронты шагом 20 мс: начало и конец вспышки по яркости кадра
   async function edge(tc, rising) {
@@ -206,7 +206,7 @@ async function analyzeVideo(sample, duration, params, onProgress, abort) {
   const tOff = await edge((best + fk) * dt - dt / 2, false);
   const center = (tOn + tOff) / 2;
   const seqStart = center + flash / 2 + gap;
-  if (seqStart + seq > duration + 0.05) throw new CalibError('После маркера видео обрывается раньше конца серии: запись остановлена слишком рано.');
+  if (seqStart + seq > duration + 0.05) throw new CalibError('Після маркера відео обривається раніше за кінець серії: запис зупинено зарано.');
 
   // 3. светодиоды: кадр в середине слота i против кадра предыдущего слота (для первого - кадр паузы)
   const raw = [];
@@ -226,7 +226,7 @@ async function analyzeVideo(sample, duration, params, onProgress, abort) {
   const ref = percentileOf(raw.map((p) => p.peak), 0.75);
   for (const p of raw) p.found = p.peak >= Math.max(10, 0.25 * ref) && p.snr >= 3;
   const found = raw.filter((p) => p.found).length;
-  if (found < Math.max(1, 0.3 * params.n)) throw new CalibError('Найдено только ' + found + ' светодиодов из ' + params.n + ': проверь, что гирлянда в кадре, в комнате темно, а камера неподвижна.');
+  if (found < Math.max(1, 0.3 * params.n)) throw new CalibError('Знайдено замало світлодіодів: ' + found + ' з ' + params.n + '. Перевір, що гірлянда в кадрі, у кімнаті темно, а камера нерухома.');
   const filled = fillMissing(raw);
   return {
     w,
